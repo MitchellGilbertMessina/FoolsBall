@@ -1,13 +1,20 @@
-using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
 public class BallBehaviour : MonoBehaviour
 {
-    // Every ball currently in play, so table-wide effects (FieldForces) can find them
-    static readonly System.Collections.Generic.List<BallBehaviour> active = new System.Collections.Generic.List<BallBehaviour>();
-    public static System.Collections.Generic.IReadOnlyList<BallBehaviour> Active => active;
+    // Every ball in the scene, scored or not. This is the only ball list:
+    // FoosballGameManager and FieldForces both read it.
+    static readonly List<BallBehaviour> active = new List<BallBehaviour>();
+    public static IReadOnlyList<BallBehaviour> Active => active;
+
+    [Tooltip("Seconds the ball takes to shrink away after a goal.")]
+    public float vanishTime = 0.4f;
 
     public Rigidbody Body { get; private set; }
+
+    /// <summary>False after the ball has scored.</summary>
     public bool InPlay { get; private set; } = true;
 
     void Awake() => Body = GetComponent<Rigidbody>();
@@ -19,38 +26,32 @@ public class BallBehaviour : MonoBehaviour
 
     public void OnGoal()
     {
+        if (!InPlay) return;
         InPlay = false;
-        StartCoroutine(FadeAndFreeze());
+        StartCoroutine(Vanish());
     }
 
-    IEnumerator FadeAndFreeze()
-{
-    Rigidbody rb = GetComponent<Rigidbody>();
-
-    if (rb != null)
+    // Shrinks the ball, then destroys it. A colour fade does not work here:
+    // Ball.mat is opaque, so URP ignores alpha and the ball only went black.
+    IEnumerator Vanish()
     {
-        rb.linearVelocity = Vector3.zero;
-        rb.isKinematic = true;
+        if (Body != null)
+        {
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+            Body.isKinematic = true;
+        }
+
+        if (TryGetComponent(out Collider col))
+            col.enabled = false;
+
+        Vector3 startScale = transform.localScale;
+        for (float t = 0f; t < vanishTime; t += Time.deltaTime)
+        {
+            transform.localScale = Vector3.Lerp(startScale, Vector3.zero, t / vanishTime);
+            yield return null;
+        }
+
+        Destroy(gameObject);
     }
-
-    Collider col = GetComponent<Collider>();
-    if (col != null)
-        col.enabled = false;
-
-    Renderer r = GetComponent<Renderer>();
-    if (r == null) yield break;
-
-    Color start = r.material.color;
-
-    float t = 0;
-
-    while (t < 1f)
-    {
-        t += Time.deltaTime;
-        r.material.color = Color.Lerp(start, Color.clear, t);
-        yield return null;
-    }
-
-    Destroy(gameObject);
-}
 }

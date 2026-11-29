@@ -530,7 +530,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!23 &83180081
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -617,7 +617,7 @@ GameObject:
   - component: {fileID: 92493594}
   - component: {fileID: 92493598}
   m_Layer: 0
-  m_Name: PlayerRed
+  m_Name: PlayerRed Goalie
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -864,7 +864,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5afbb8d274b76486d940772a4bd7642e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalTrigger
-  scoringPlayer: 1
+  defendingTeam: 1
 --- !u!1 &136462041
 GameObject:
   m_ObjectHideFlags: 0
@@ -1041,12 +1041,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoosballGameManager
   ballPrefab: {fileID: 3765609782919687462, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
-  spawnLeft: {fileID: 1928160055}
-  spawnRight: {fileID: 1513337459}
-  spawnForce: 1
+  redSpawn: {fileID: 1928160055}
+  redServeDirection: {x: 1, y: 0, z: 0}
+  blueSpawn: {fileID: 1513337459}
+  blueServeDirection: {x: -1, y: 0, z: 0}
+  serveSpeed: 1
   randomness: 0.3
-  player1Text: {fileID: 1778230353}
-  player2Text: {fileID: 261126822}
+  fallLimitY: -0.5
 --- !u!4 &230589834
 Transform:
   m_ObjectHideFlags: 0
@@ -1055,8 +1056,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 230589832}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.05083, y: 0.4005, z: -0.08601}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.05083, y: 0.4004997, z: -0.08600998}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1159,7 +1160,7 @@ GameObject:
   - component: {fileID: 261126823}
   - component: {fileID: 261126822}
   m_Layer: 5
-  m_Name: P2_ScoreText
+  m_Name: BlueText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1434,7 +1435,7 @@ GameObject:
   - component: {fileID: 332232558}
   - component: {fileID: 332232557}
   m_Layer: 0
-  m_Name: Sphere (1)
+  m_Name: Sphere
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1727,6 +1728,7 @@ GameObject:
   - component: {fileID: 394896584}
   - component: {fileID: 394896583}
   - component: {fileID: 394896582}
+  - component: {fileID: 394896586}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1818,6 +1820,23 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &394896586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 394896581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2746619e4260c47b79f50db7312672dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ScoreDisplay
+  match: {fileID: 230589833}
+  redText: {fileID: 1778230353}
+  blueText: {fileID: 261126822}
+  redFormat: '{0} :Red'
+  blueFormat: 'Blue: {0}'
 --- !u!1 &409004568
 GameObject:
   m_ObjectHideFlags: 0
@@ -2286,7 +2305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5afbb8d274b76486d940772a4bd7642e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalTrigger
-  scoringPlayer: 2
+  defendingTeam: 0
 --- !u!114 &782029013
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2313,7 +2332,7 @@ GameObject:
   - component: {fileID: 813185112}
   - component: {fileID: 813185111}
   m_Layer: 0
-  m_Name: PlayerRed (1)
+  m_Name: PlayerRed Players
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3441,7 +3460,7 @@ GameObject:
   - component: {fileID: 1454322430}
   - component: {fileID: 1454322434}
   m_Layer: 0
-  m_Name: PlayerBlue
+  m_Name: PlayerBlue Goalie
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3727,7 +3746,7 @@ GameObject:
   - component: {fileID: 1538258859}
   - component: {fileID: 1538258858}
   m_Layer: 0
-  m_Name: Directional Light (1)
+  m_Name: Directional Light
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4095,7 +4114,7 @@ GameObject:
   - component: {fileID: 1778230354}
   - component: {fileID: 1778230353}
   m_Layer: 5
-  m_Name: P1_ScoreText (1)
+  m_Name: RedText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4419,7 +4438,7 @@ GameObject:
   - component: {fileID: 1957455890}
   - component: {fileID: 1957455889}
   m_Layer: 0
-  m_Name: PlayerBlue (1)
+  m_Name: PlayerBlue Players
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4832,6 +4851,9 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 330585546}
+  - {fileID: 230589834}
+  - {fileID: 575669734}
+  - {fileID: 538904096}
   - {fileID: 1538258860}
   - {fileID: 832575519}
   - {fileID: 92493597}
@@ -4845,10 +4867,7 @@ SceneRoots:
   - {fileID: 782029011}
   - {fileID: 236169919}
   - {fileID: 871237797}
-  - {fileID: 230589834}
   - {fileID: 1928160055}
   - {fileID: 1513337459}
   - {fileID: 63338230}
   - {fileID: 394896585}
-  - {fileID: 538904096}
-  - {fileID: 575669734}

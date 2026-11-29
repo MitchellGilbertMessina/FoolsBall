@@ -202,7 +202,7 @@ public class SerialManager : MonoBehaviour
         // ---------------- COMMANDS ----------------
         if (line == "GAME_RESET")
         {
-            // Handled in Update: ResetGame() destroys objects, which Unity only
+            // Handled in Update: ResetMatch() destroys objects, which Unity only
             // allows on the main thread. Calling it from here threw, and the
             // catch in SerialLoop then closed the port.
             resetRequested = true;
@@ -244,7 +244,9 @@ public class SerialManager : MonoBehaviour
         if (resetRequested)
         {
             resetRequested = false;
-            FoosballGameManager.Instance?.ResetGame();
+            // Explicit null check: ?. does not see Unity's destroyed-object null.
+            FoosballGameManager match = FoosballGameManager.Instance;
+            if (match != null) match.ResetMatch();
         }
     }
 
