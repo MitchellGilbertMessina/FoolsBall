@@ -1,132 +1,93 @@
 using UnityEngine;
 
+public enum FoosRow { Back = 0, Front = 1 }
+
+/// <summary>
+/// One foosball rod. Reads a RodState from RodInputHub (Arduino rods or
+/// mouse/keyboard; it doesn't know or care which) and moves/rotates itself.
+///
+/// The rod is driven as a kinematic Rigidbody in FixedUpdate, so the physics
+/// engine knows how fast the figures are moving: a fast flick hits the ball
+/// hard, a slow push nudges it. Interpolation keeps it visually smooth.
+/// Hardware mapping and calibration live in SerialRodSource.
+/// </summary>
 public class FoosballController : MonoBehaviour
 {
-    public int rotationIndex = 0;
-    public int slideIndex    = 1;
-    public int buttonIndex   = 4;
+    [Header("Identity")]
+    [Tooltip("Unique per rod. Input sources look rods up by this id.")]
+    public int rodId = 0;
+    public FoosTeam team = FoosTeam.Red;
+    [Tooltip("Back = goalie row (nearest your own goal), Front = strikers.")]
+    public FoosRow row = FoosRow.Back;
 
-    [Header("Slide Calibration Indices")]
-    [Tooltip("Serial index for this player's limit A trigger")]
-    public int limitAIndex = 6;
-    [Tooltip("Serial index for this player's limit B trigger")]
-    public int limitBIndex = 7;
-
-    [Tooltip("If true, limit A = slideMax and limit B = slideMin (reversed mapping)")]
-    public bool invertLimitMapping = false;
-
-    [Header("Slide Settings")]
-    public float slideMin   = 77f;
-    public float slideMax   = 185f;
+    [Header("Motion")]
+    [Tooltip("Half-width of the rod's travel along local X. Power-ups may change this at runtime.")]
     public float slideRange = 0.3f;
 
-    private float rotationAngle;
-    private float rotationOffset;
-    private bool  rotationOffsetSet = false;
-
+    [Tooltip("1 or -1. Flips spin for rods that face the other way.")]
     public float rotationDirection = 1f;
 
-    private bool buttonPressed = false;
+    [Header("Smoothing")]
+    [Tooltip("Seconds to catch up with the input. 0 = raw; ~0.02–0.05 = buttery; higher = floaty.")]
+    public float slideSmoothTime = 0.025f;
+    public float spinSmoothTime = 0.015f;
 
-    // ---------------- CALIBRATION EDGE DETECTION ----------------
-    private bool prevLimitA = false;
-    private bool prevLimitB = false;
+    /// <summary>The input this rod used this frame.</summary>
+    public RodState Current { get; private set; }
 
-    // ---------------- LERP OVERRIDE ----------------
-    private bool lerpOverrideActive = false;
-    private float lerpTarget;
-    private float lerpSpeed = 20f;
+    Rigidbody body;
+    float baseY, baseZ;           // the rod's resting local position (it only slides on X)
+    float slide, slideVel;        // smoothed local X
+    float angle, angleVel;        // smoothed spin, degrees
+
+    void Awake()
+    {
+        Vector3 p = transform.localPosition;
+        baseY = p.y;
+        baseZ = p.z;
+        slide = p.x;
+
+        // Kinematic: we drive it, physics just reads its motion. Child colliders
+        // (the figures) become one compound collider on this body.
+        if (!TryGetComponent(out body)) body = gameObject.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+    }
+
+    void OnEnable() => RodInputHub.Register(this);
+    void OnDisable() => RodInputHub.Unregister(this);
 
     void Update()
     {
-        if (SerialManager.Instance == null) return;
-
-        // --- Debug ---
-        Debug.Log($"{gameObject.name} | rot:{SerialManager.Instance.GetValue(rotationIndex)} slide:{SerialManager.Instance.GetValue(slideIndex)}");
-
-        // ---------------- ROTATION ----------------
-        float rawRotation = SerialManager.Instance.GetValue(rotationIndex);
-
-        if (!rotationOffsetSet)
-        {
-            rotationOffset = rawRotation;
-            rotationOffsetSet = true;
-        }
-
-        rotationAngle = (rawRotation - rotationOffset) * rotationDirection;
-
-        if (rotationAngle < -180) rotationAngle += 360;
-        if (rotationAngle > 180) rotationAngle -= 360;
-
-        // ---------------- SLIDE CALIBRATION ----------------
-        float rawSlide = SerialManager.Instance.GetValue(slideIndex);
-
-        bool limitA = SerialManager.Instance.GetValue(limitAIndex) == 1f;
-        bool limitB = SerialManager.Instance.GetValue(limitBIndex) == 1f;
-
-        if (limitA && !prevLimitA)
-        {
-            if (invertLimitMapping)
-            {
-                slideMax = rawSlide;
-                lerpTarget = slideRange;
-            }
-            else
-            {
-                slideMin = rawSlide;
-                lerpTarget = -slideRange;
-            }
-
-            lerpOverrideActive = true;
-            Debug.Log($"{gameObject.name} | Calibrated limit A → raw {rawSlide}");
-        }
-
-        if (limitB && !prevLimitB)
-        {
-            if (invertLimitMapping)
-            {
-                slideMin = rawSlide;
-                lerpTarget = -slideRange;
-            }
-            else
-            {
-                slideMax = rawSlide;
-                lerpTarget = slideRange;
-            }
-
-            lerpOverrideActive = true;
-            Debug.Log($"{gameObject.name} | Calibrated limit B → raw {rawSlide}");
-        }
-
-        prevLimitA = limitA;
-        prevLimitB = limitB;
-
-        // ---------------- SLIDE POSITION ----------------
-        Vector3 pos = transform.localPosition;
-
-        if (lerpOverrideActive)
-        {
-            pos.x = Mathf.MoveTowards(pos.x, lerpTarget, lerpSpeed * Time.deltaTime);
-
-            if (Mathf.Approximately(pos.x, lerpTarget))
-                lerpOverrideActive = false;
-        }
-        else
-        {
-            float t = Mathf.InverseLerp(slideMin, slideMax, rawSlide);
-            pos.x = Mathf.Lerp(-slideRange, slideRange, t);
-        }
-
-        transform.localPosition = pos;
-
-        // ---------------- BUTTON ----------------
-        buttonPressed = SerialManager.Instance.GetValue(buttonIndex) == 1f;
-
-        UpdateRod();
+        Current = RodInputHub.GetRod(rodId);
     }
 
-    void UpdateRod()
+    void FixedUpdate()
     {
-        transform.localRotation = Quaternion.Euler(-rotationAngle, 0, 90);
+        RodState s = Current;
+        float dt = Time.fixedDeltaTime;
+
+        float targetSlide = s.slide * slideRange;
+        float targetAngle = s.angle * rotationDirection;
+
+        slide = slideSmoothTime > 0f
+            ? Mathf.SmoothDamp(slide, targetSlide, ref slideVel, slideSmoothTime, Mathf.Infinity, dt)
+            : targetSlide;
+
+        angle = spinSmoothTime > 0f
+            ? Mathf.SmoothDampAngle(angle, targetAngle, ref angleVel, spinSmoothTime, Mathf.Infinity, dt)
+            : targetAngle;
+
+        Vector3 localPos = new Vector3(slide, baseY, baseZ);
+        Quaternion localRot = Quaternion.Euler(-angle, 0, 90);
+
+        Transform parent = transform.parent;
+        Vector3 worldPos = parent != null ? parent.TransformPoint(localPos) : localPos;
+        Quaternion worldRot = parent != null ? parent.rotation * localRot : localRot;
+
+        body.MovePosition(worldPos);
+        body.MoveRotation(worldRot);
     }
 }
