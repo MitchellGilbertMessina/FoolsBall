@@ -26,7 +26,7 @@ public class RodInputHub : MonoBehaviour
     public MouseRodSource mouseSource;
 
     [Header("HUD")]
-    [Tooltip("On-screen input info. H toggles it in play.")]
+    [Tooltip("On-screen input info. H toggles it in play. Release builds start with it hidden.")]
     public bool showHud = true;
 
     // ---------------- ROD REGISTRY ----------------
@@ -82,6 +82,9 @@ public class RodInputHub : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // isDebugBuild is true in the editor and in development builds.
+        if (!Debug.isDebugBuild) showHud = false;
 
         // (TryGetComponent rather than ??: Unity's fake-null objects don't work with ??)
         if (serialSource == null && !TryGetComponent(out serialSource))

@@ -271,7 +271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c12da5b8709d34f8e92f79261b626f37, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FoosballKick
-  kickForce: 0.1
+  kickForce: 0.03
 --- !u!1 &7373156512436547148
 GameObject:
   m_ObjectHideFlags: 0

@@ -43,7 +43,6 @@ public class SerialManager : MonoBehaviour
 
     // ---------------- STATE ----------------
     public bool IsConnected { get; private set; }
-    public bool HasNewData { get; private set; }
     public string ConnectedPort { get; private set; }
 
     /// <summary>Data lines parsed since the current connection was made.</summary>
@@ -210,7 +209,6 @@ public class SerialManager : MonoBehaviour
             {
                 string line = serial.ReadLine();
                 ParseLine(line);
-                HasNewData = true;
             }
             catch (System.TimeoutException) { }
             catch (System.Exception)
@@ -270,8 +268,6 @@ public class SerialManager : MonoBehaviour
 
     void Update()
     {
-        HasNewData = false;
-
         if (resetRequested)
         {
             resetRequested = false;
