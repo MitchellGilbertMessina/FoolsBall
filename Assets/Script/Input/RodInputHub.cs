@@ -8,9 +8,9 @@ using UnityEngine.InputSystem;
 /// (Arduino rods or mouse/keyboard), keeps the list of rods in the scene,
 /// and turns per-rod buttons into per-team "pressed this frame" events.
 ///
-/// You don't have to put this in the scene: if none exists, one is created
-/// automatically with default settings. Add it to a GameObject yourself when
-/// you want to tweak the serial mapping or mouse feel in the Inspector.
+/// It lives on the Systems prefab in the scene, next to SerialRodSource and
+/// MouseRodSource. If the scene has no hub, a default one is created and a
+/// warning is logged, so input still works.
 /// </summary>
 [DefaultExecutionOrder(-100)]
 public class RodInputHub : MonoBehaviour
@@ -67,6 +67,7 @@ public class RodInputHub : MonoBehaviour
     static void EnsureExists()
     {
         if (FindAnyObjectByType<RodInputHub>() != null) return;
+        Debug.LogWarning("RodInputHub: the scene has no hub, so a default one was created. Add the Systems prefab to the scene.");
         new GameObject("RodInput (auto)").AddComponent<RodInputHub>();
     }
 
@@ -74,7 +75,10 @@ public class RodInputHub : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            // Remove only this component. Destroy(gameObject) would also
+            // remove every other component on the object.
+            Debug.LogError($"Two RodInputHubs: '{Instance.name}' and '{name}'. The one on '{name}' is removed.");
+            Destroy(this);
             return;
         }
         Instance = this;

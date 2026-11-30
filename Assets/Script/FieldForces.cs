@@ -10,8 +10,9 @@ using UnityEngine;
 ///  - Stall nudge: a ball that sits nearly still for stallTime gets a small
 ///    random push toward the centre, so nothing stays parked out of reach.
 ///
-/// Created automatically if it isn't in the scene. Add it to a GameObject
-/// yourself to tweak the numbers; select it in Play to see the bands drawn.
+/// It lives on the Systems prefab in the scene. If the scene has none, a
+/// default one is created and a warning is logged. Select it in Play to see
+/// the bands drawn.
 /// Field axes: X runs along the rods (up/down the screen), Z runs goal to goal.
 /// </summary>
 public class FieldForces : MonoBehaviour
@@ -51,7 +52,27 @@ public class FieldForces : MonoBehaviour
     static void EnsureExists()
     {
         if (FindAnyObjectByType<FieldForces>() != null) return;
+        Debug.LogWarning("FieldForces: the scene has none, so a default one was created. Add the Systems prefab to the scene.");
         new GameObject("FieldForces (auto)").AddComponent<FieldForces>();
+    }
+
+    // Two copies would push every ball twice, so only the first one runs.
+    static FieldForces instance;
+
+    void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Debug.LogWarning($"Two FieldForces: '{instance.name}' and '{name}'. The one on '{name}' is disabled.");
+            enabled = false;
+            return;
+        }
+        instance = this;
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
     }
 
     void Start()

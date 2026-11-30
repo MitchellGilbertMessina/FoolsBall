@@ -46,12 +46,16 @@ public class SerialManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            // Remove only this component. Destroy(gameObject) would also
+            // remove every other component on the object.
+            Debug.LogError($"Two SerialManagers: '{Instance.name}' and '{name}'. The one on '{name}' is removed.");
+            Destroy(this);
             return;
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
+        // No DontDestroyOnLoad: the game has one scene. If a second scene is
+        // added, make the whole Systems object persistent, not this component.
 
         serialThread = new Thread(SerialLoop);
         serialThread.IsBackground = true;
@@ -276,6 +280,7 @@ public class SerialManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         keepReading = false;
 
         if (serialThread != null && serialThread.IsAlive)
