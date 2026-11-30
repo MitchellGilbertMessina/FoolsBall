@@ -3,48 +3,30 @@ using UnityEngine;
 
 /// <summary>
 /// Turns the Arduino's comma-separated values (via SerialManager) into RodStates.
-/// Everything hardware-specific lives here: which index is which, raw slide
-/// calibration, limit-switch recalibration, rotation zeroing. When the linear
-/// encoder changes, this is the file that changes; gameplay doesn't.
+/// Which value belongs to which rod comes from the RodHardwareProfile set on
+/// SerialManager. This script does the interpretation: slide calibration,
+/// limit-switch recalibration and rotation zeroing.
 /// </summary>
 [DefaultExecutionOrder(-200)]
 public class SerialRodSource : RodInputSource
 {
-    [System.Serializable]
-    public class RodMapping
+    // Runtime state for one rod. The calibration is a copy: limit switches
+    // change it, and the profile asset must not change.
+    class RodRuntime
     {
-        [Tooltip("Matches FoosballController.rodId")]
-        public int rodId;
-
-        [Header("Serial indices (-1 = not wired)")]
-        public int rotationIndex;
-        public int slideIndex;
-        public int buttonIndex = -1;
-        public int limitAIndex = -1;
-        public int limitBIndex = -1;
-
-        [Header("Slide calibration (raw units)")]
-        public float slideMin;
-        public float slideMax = 1f;
-        [Tooltip("If true, limit A = slideMax and limit B = slideMin")]
-        public bool invertLimitMapping;
-
-        [System.NonSerialized] public bool rotationOffsetSet;
-        [System.NonSerialized] public float rotationOffset;
-        [System.NonSerialized] public bool prevLimitA, prevLimitB;
-        [System.NonSerialized] public RodState state;
+        public RodHardwareProfile.RodMapping map;
+        public float slideMin, slideMax;
+        public bool rotationOffsetSet;
+        public float rotationOffset;
+        public bool prevLimitA, prevLimitB;
+        public RodState state;
     }
-
-    [Tooltip("Defaults match the two-rod jam build's Arduino line format.")]
-    public List<RodMapping> rods = new List<RodMapping>
-    {
-        new RodMapping { rodId = 0, rotationIndex = 0, slideIndex = 1, buttonIndex = 4, limitAIndex = 6, limitBIndex = 7, slideMin = 94.6f, slideMax = 990f },
-        new RodMapping { rodId = 1, rotationIndex = 2, slideIndex = 3, buttonIndex = 5, limitAIndex = 8, limitBIndex = 9, slideMin = -671f, slideMax = -17f },
-    };
 
     [Tooltip("Treat each rod's angle at the first reading after connecting as upright (0°).")]
     public bool zeroRotationOnConnect = true;
 
+    readonly List<RodRuntime> rods = new List<RodRuntime>();
+    RodHardwareProfile loadedProfile;
     long connectionId = -1;
 
     public override string DisplayName =>
@@ -57,11 +39,11 @@ public class SerialRodSource : RodInputSource
 
     public override bool TryGetRod(int rodId, out RodState state)
     {
-        foreach (var m in rods)
+        foreach (RodRuntime rod in rods)
         {
-            if (m.rodId == rodId)
+            if (rod.map.rodId == rodId)
             {
-                state = m.state;
+                state = rod.state;
                 return true;
             }
         }
@@ -73,32 +55,55 @@ public class SerialRodSource : RodInputSource
     // even while you're playing with the mouse.
     void Update()
     {
-        var serial = SerialManager.Instance;
-        if (serial == null || !serial.IsConnected) return;
+        SerialManager serial = SerialManager.Instance;
+        if (serial == null) return;
+
+        if (serial.profile != loadedProfile) LoadProfile(serial.profile);
+
+        if (!serial.IsConnected) return;
         if (serial.LinesReceived == 0) return; // connected but no data yet
 
         // New connection → re-zero rotation.
         if (serial.ConnectionCount != connectionId)
         {
             connectionId = serial.ConnectionCount;
-            foreach (var m in rods) m.rotationOffsetSet = false;
+            foreach (RodRuntime rod in rods) rod.rotationOffsetSet = false;
         }
 
-        foreach (var m in rods) UpdateRod(serial, m);
+        foreach (RodRuntime rod in rods) UpdateRod(serial, rod);
     }
 
-    void UpdateRod(SerialManager serial, RodMapping m)
+    void LoadProfile(RodHardwareProfile profile)
     {
+        loadedProfile = profile;
+        rods.Clear();
+        if (profile == null) return;
+
+        foreach (RodHardwareProfile.RodMapping map in profile.rods)
+        {
+            rods.Add(new RodRuntime
+            {
+                map = map,
+                slideMin = map.slideMin,
+                slideMax = map.slideMax,
+            });
+        }
+    }
+
+    void UpdateRod(SerialManager serial, RodRuntime rod)
+    {
+        RodHardwareProfile.RodMapping m = rod.map;
+
         // ---------------- ROTATION ----------------
         float rawRotation = serial.GetValue(m.rotationIndex);
 
-        if (!m.rotationOffsetSet)
+        if (!rod.rotationOffsetSet)
         {
-            m.rotationOffset = zeroRotationOnConnect ? rawRotation : 0f;
-            m.rotationOffsetSet = true;
+            rod.rotationOffset = zeroRotationOnConnect ? rawRotation : 0f;
+            rod.rotationOffsetSet = true;
         }
 
-        m.state.angle = Mathf.DeltaAngle(0f, rawRotation - m.rotationOffset);
+        rod.state.angle = Mathf.DeltaAngle(0f, rawRotation - rod.rotationOffset);
 
         // ---------------- SLIDE + LIMIT CALIBRATION ----------------
         float rawSlide = serial.GetValue(m.slideIndex);
@@ -106,25 +111,25 @@ public class SerialRodSource : RodInputSource
         bool limitA = m.limitAIndex >= 0 && serial.GetValue(m.limitAIndex) == 1f;
         bool limitB = m.limitBIndex >= 0 && serial.GetValue(m.limitBIndex) == 1f;
 
-        if (limitA && !m.prevLimitA)
+        if (limitA && !rod.prevLimitA)
         {
-            if (m.invertLimitMapping) m.slideMax = rawSlide; else m.slideMin = rawSlide;
+            if (m.invertLimitMapping) rod.slideMax = rawSlide; else rod.slideMin = rawSlide;
             Debug.Log($"Rod {m.rodId} | calibrated limit A → raw {rawSlide}");
         }
 
-        if (limitB && !m.prevLimitB)
+        if (limitB && !rod.prevLimitB)
         {
-            if (m.invertLimitMapping) m.slideMin = rawSlide; else m.slideMax = rawSlide;
+            if (m.invertLimitMapping) rod.slideMin = rawSlide; else rod.slideMax = rawSlide;
             Debug.Log($"Rod {m.rodId} | calibrated limit B → raw {rawSlide}");
         }
 
-        m.prevLimitA = limitA;
-        m.prevLimitB = limitB;
+        rod.prevLimitA = limitA;
+        rod.prevLimitB = limitB;
 
-        float t = Mathf.InverseLerp(m.slideMin, m.slideMax, rawSlide);
-        m.state.slide = Mathf.Lerp(-1f, 1f, t);
+        float t = Mathf.InverseLerp(rod.slideMin, rod.slideMax, rawSlide);
+        rod.state.slide = Mathf.Lerp(-1f, 1f, t);
 
         // ---------------- BUTTON ----------------
-        m.state.button = m.buttonIndex >= 0 && serial.GetValue(m.buttonIndex) == 1f;
+        rod.state.button = m.buttonIndex >= 0 && serial.GetValue(m.buttonIndex) == 1f;
     }
 }

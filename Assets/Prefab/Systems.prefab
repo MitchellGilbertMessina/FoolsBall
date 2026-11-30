@@ -49,8 +49,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SerialManager
   baudRate: 115200
-  minExpectedValues: 5
-  maxExpectedValues: 12
+  profile: {fileID: 11400000, guid: 0041fc9a72f744d698cc07e8d900886e, type: 2}
   logRawLines: 0
 --- !u!114 &4656532497178904712
 MonoBehaviour:
@@ -80,25 +79,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 392eb94e340be450f8ce5630538f2eef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SerialRodSource
-  rods:
-  - rodId: 0
-    rotationIndex: 0
-    slideIndex: 1
-    buttonIndex: 4
-    limitAIndex: 6
-    limitBIndex: 7
-    slideMin: 94.6
-    slideMax: 990
-    invertLimitMapping: 0
-  - rodId: 1
-    rotationIndex: 2
-    slideIndex: 3
-    buttonIndex: 5
-    limitAIndex: 8
-    limitBIndex: 9
-    slideMin: -671
-    slideMax: -17
-    invertLimitMapping: 0
   zeroRotationOnConnect: 1
 --- !u!114 &7938340250878647843
 MonoBehaviour:
