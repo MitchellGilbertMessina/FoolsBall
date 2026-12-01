@@ -751,6 +751,7 @@ GameObject:
   - component: {fileID: 116621740}
   - component: {fileID: 116621739}
   - component: {fileID: 116621743}
+  - component: {fileID: 116621744}
   m_Layer: 0
   m_Name: GoalBlue
   m_TagString: Untagged
@@ -865,6 +866,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalTrigger
   defendingTeam: 1
+--- !u!114 &116621744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 116621738}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef49ae5c38580483abe70b4f240de66b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoalEnd
+  wallTop: {fileID: 149704271}
+  wallBottom: {fileID: 1410384635}
 --- !u!1 &136462041
 GameObject:
   m_ObjectHideFlags: 0
@@ -2021,10 +2036,8 @@ GameObject:
   m_Component:
   - component: {fileID: 575669734}
   - component: {fileID: 575669733}
-  - component: {fileID: 575669735}
-  - component: {fileID: 575669736}
   m_Layer: 0
-  m_Name: PowerUpManager
+  m_Name: AugmentManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2042,9 +2055,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0316ea8157cda44f3bf0be7590c59f8a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PowerupManager
-  applyKey: 2
-  clearAllKey: 65
-  powerupDuration: 0
+  pool:
+  - {fileID: 11400000, guid: 62514fa2284aa465ca6c0400bcf32e7b, type: 2}
+  - {fileID: 11400000, guid: 5a490be4b5a0f4b5a94b982e81d93905, type: 2}
+  maxActive: 4
+  bothTeamsChance: 0.4
+  debugGoalKey: 2
+  debugClearKey: 65
   match: {fileID: 230589833}
 --- !u!4 &575669734
 Transform:
@@ -2061,42 +2078,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &575669735
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 575669732}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 57313a17843274922bdc37f14d83bdce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MoveGoalposts
-  displayName: Move goalposts!
-  blueGoal: {fileID: 116621742}
-  blueWallTop: {fileID: 149704271}
-  blueWallBottom: {fileID: 1410384635}
-  redGoal: {fileID: 782029011}
-  redWallTop: {fileID: 48256315}
-  redWallBottom: {fileID: 1231832361}
-  speed: 6
---- !u!114 &575669736
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 575669732}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8f272e3475dea4fdd9d9c9c335dfbb0a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SeeingDouble
-  displayName: Seeing Double!
-  row: 0
-  spread: 0.25
-  speed: 0.33
 --- !u!1 &740814196
 GameObject:
   m_ObjectHideFlags: 0
@@ -2324,9 +2305,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 782029007}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 92a4aa1b7f1d345b8a0ca43b5581a888, type: 3}
+  m_Script: {fileID: 11500000, guid: ef49ae5c38580483abe70b4f240de66b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Goal
+  m_EditorClassIdentifier: Assembly-CSharp::GoalEnd
+  wallTop: {fileID: 48256315}
+  wallBottom: {fileID: 1231832361}
 --- !u!1 &813185110
 GameObject:
   m_ObjectHideFlags: 0

@@ -193,7 +193,7 @@ public class RodInputHub : MonoBehaviour
                 sb.Append($"<color={col}>{rod.name}  ({rod.team} {rod.row}, id {rod.rodId})</color>");
                 if (isSel) sb.Append("</b>");
             }
-            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Enter: power-up · Backspace: clear power-ups\nTab: free cursor · F1: input mode · H: hide</color>");
+            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Enter: test augment · Backspace: end augments\nTab: free cursor · F1: input mode · H: hide</color>");
             if (!mouseSource.CursorCaptured)
                 sb.Append("\n<color=#ffd166>Click the game view to grab the rod</color>");
         }

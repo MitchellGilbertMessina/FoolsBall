@@ -6,7 +6,8 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// Owns the match: the score of each team, serving balls, and reset.
 /// Nothing else changes the score. Other scripts read it with Score() and
-/// listen to ScoreChanged / MatchReset (see ScoreDisplay).
+/// listen to ScoreChanged / MatchReset (see ScoreDisplay). Augments listen
+/// to TeamScored, which fires only for a goal that counts.
 ///
 /// The balls in play are BallBehaviour.Active. There is no second ball list.
 /// </summary>
@@ -40,6 +41,9 @@ public class FoosballGameManager : MonoBehaviour
 
     /// <summary>A team's score changed: (team, new score).</summary>
     public event Action<FoosTeam, int> ScoreChanged;
+
+    /// <summary>A goal counted for this team. Not raised by a reset (ScoreChanged is).</summary>
+    public event Action<FoosTeam> TeamScored;
 
     /// <summary>ResetMatch() has removed the balls and set the score to 0 : 0.</summary>
     public event Action MatchReset;
@@ -120,6 +124,7 @@ public class FoosballGameManager : MonoBehaviour
         ScoreChanged?.Invoke(scoringTeam, scores[t]);
 
         Debug.Log($"Goal for {scoringTeam} → Red {scores[0]} : {scores[1]} Blue");
+        TeamScored?.Invoke(scoringTeam);
     }
 
     // ---------------- RESET ----------------
