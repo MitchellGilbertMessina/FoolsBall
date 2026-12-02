@@ -21,7 +21,7 @@ public class FoosballController : MonoBehaviour
     public FoosRow row = FoosRow.Back;
 
     [Header("Motion")]
-    [Tooltip("Half-width of the rod's travel along local X. Power-ups may change this at runtime.")]
+    [Tooltip("Half-width of the rod's travel (m). When the rod has RodFigures, RodFigures sets this every physics step from the figures, so the outer figure stops at the side wall.")]
     public float slideRange = 0.3f;
 
     [Tooltip("1 or -1. Flips spin for rods that face the other way.")]
@@ -39,6 +39,57 @@ public class FoosballController : MonoBehaviour
     float baseY, baseZ;           // the rod's resting local position (it only slides on X)
     float slide, slideVel;        // smoothed local X
     float angle, angleVel;        // smoothed spin, degrees
+
+    // A jump to a new rest position (Midfield Switch).
+    bool jumping;
+    float jumpFromZ, jumpToZ, jumpHeight, jumpStart, jumpDuration;
+    float jumpFromLift;           // the height when the jump started (a jump can start mid-air)
+    float lift;                   // extra height during a jump
+
+    /// <summary>The rest position along the table (local z) that the rod is at, or is jumping to.</summary>
+    public float HomeZ => jumping ? jumpToZ : baseZ;
+
+    /// <summary>
+    /// Moves the rod's rest position to homeZ along an arc: it rises by
+    /// height at the middle of the jump. The rod keeps reading its input.
+    /// A jump during a jump starts from where the rod is.
+    /// </summary>
+    public void JumpTo(float homeZ, float height, float duration)
+    {
+        if (duration <= 0f)
+        {
+            jumping = false;
+            baseZ = homeZ;
+            lift = 0f;
+            return;
+        }
+
+        jumpFromZ = baseZ;
+        jumpFromLift = lift;
+        jumpToZ = homeZ;
+        jumpHeight = height;
+        jumpStart = Time.fixedTime;
+        jumpDuration = duration;
+        jumping = true;
+    }
+
+    void StepJump()
+    {
+        if (!jumping) return;
+
+        float t = Mathf.Clamp01((Time.fixedTime - jumpStart) / jumpDuration);
+        float ease = Mathf.SmoothStep(0f, 1f, t);
+        baseZ = Mathf.Lerp(jumpFromZ, jumpToZ, ease);
+        // A jump that starts mid-air comes down smoothly from that height.
+        lift = Mathf.Lerp(jumpFromLift, 0f, ease) + jumpHeight * Mathf.Sin(Mathf.PI * t);
+
+        if (t >= 1f)
+        {
+            baseZ = jumpToZ;
+            lift = 0f;
+            jumping = false;
+        }
+    }
 
     void Awake()
     {
@@ -66,6 +117,8 @@ public class FoosballController : MonoBehaviour
 
     void FixedUpdate()
     {
+        StepJump();
+
         RodState s = Current;
         float dt = Time.fixedDeltaTime;
 
@@ -76,11 +129,20 @@ public class FoosballController : MonoBehaviour
             ? Mathf.SmoothDamp(slide, targetSlide, ref slideVel, slideSmoothTime, Mathf.Infinity, dt)
             : targetSlide;
 
+        // The smoothing trails its target. When slideRange shrinks (RodFigures
+        // adds or widens figures), keep the rod inside it at once, so the outer
+        // figure never enters a side wall.
+        if (Mathf.Abs(slide) > slideRange)
+        {
+            slide = Mathf.Clamp(slide, -slideRange, slideRange);
+            slideVel = 0f;
+        }
+
         angle = spinSmoothTime > 0f
             ? Mathf.SmoothDampAngle(angle, targetAngle, ref angleVel, spinSmoothTime, Mathf.Infinity, dt)
             : targetAngle;
 
-        Vector3 localPos = new Vector3(slide, baseY, baseZ);
+        Vector3 localPos = new Vector3(slide, baseY + lift, baseZ);
         Quaternion localRot = Quaternion.Euler(-angle, 0, 90);
 
         Transform parent = transform.parent;

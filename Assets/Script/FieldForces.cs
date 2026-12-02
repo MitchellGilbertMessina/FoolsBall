@@ -1,18 +1,25 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The "shape" of the table, done with forces instead of geometry:
+/// The pitch as a gentle, invisible landscape. Each physics step, every ball
+/// in play is pulled downhill with g × tan(slope), as on a real tilted table
+/// (the same pull for every ball type). The landscape is three shapes:
 ///
-///  - Edge slope: real foosball tables are raised along the sides so the ball
-///    rolls back into reach of the figures. Within edgeBand of a side wall the
-///    ball is pushed back toward the middle, harder the closer it gets.
-///  - Corner slope: same idea at the four corners, pushing diagonally out.
-///  - Stall nudge: a ball that sits nearly still for stallTime gets a small
-///    random push toward the centre, so nothing stays parked out of reach.
+///  - Rod valleys: each rod line is a shallow trough, with a crest halfway to
+///    the next rod. A ball can rest on a rod line (in reach of a figure) but
+///    never between rods. The rod lines are read every step, so the valleys
+///    follow rods that move (Midfield Switch).
+///  - Side ramps: a slope away from each side wall, within sideBand.
+///  - Corner ramps: an extra slope out of each corner, within cornerBand.
 ///
-/// Created automatically if it isn't in the scene. Add it to a GameObject
-/// yourself to tweak the numbers; select it in Play to see the bands drawn.
-/// Field axes: X runs along the rods (up/down the screen), Z runs goal to goal.
+/// Stall nudge: a ball that sits still for stallTime gets a small push
+/// downhill. A ball on flat ground (on a rod line) is already in reach and is
+/// not nudged.
+///
+/// It lives on the Systems prefab. If the scene has none, a default one is
+/// created and a warning is logged. Select it to see downhill arrows.
+/// Field axes: X runs along the rods (side wall to side wall), Z goal to goal.
 /// </summary>
 public class FieldForces : MonoBehaviour
 {
@@ -22,130 +29,262 @@ public class FieldForces : MonoBehaviour
     [Tooltip("Shrink the bounds by this much on each side (to account for wall thickness).")]
     public float inset = 0.0f;
 
-    [Header("Edge slope (sides)")]
-    [Tooltip("How far in from the side walls the slope reaches (metres).")]
-    public float edgeBand = 0.06f;
-    [Tooltip("Push at the wall itself (m/s²). ~1.7 is like a 10° slope.")]
-    public float edgeAcceleration = 2f;
+    [Header("Rod valleys")]
+    [Tooltip("Steepest slope (degrees) of the rod valleys. All crests have the same height, so this slope is reached in the narrowest gap between rods; wider gaps are gentler. 0 on a rod line.")]
+    [Range(0f, 10f)] public float rodSlope = 1.5f;
 
-    [Header("Corner slope")]
-    [Tooltip("How far from each end wall counts as the corner zone (metres).")]
-    public float cornerBand = 0.08f;
-    [Tooltip("Extra push out of corners, toward the table centre (m/s²).")]
-    public float cornerAcceleration = 3f;
+    [Header("Rolling resistance")]
+    [Tooltip("Slows every rolling ball by this much (m/s²), as on a real table, so a ball settles in its valley instead of rolling to and fro. Small next to a shot.")]
+    public float rollingResistance = 0.05f;
+
+    [Header("Side ramps")]
+    [Tooltip("Slope (degrees) at a side wall, falling to 0 at Side Band.")]
+    [Range(0f, 20f)] public float sideSlope = 3f;
+    [Tooltip("How far (m) from a side wall the ramp reaches.")]
+    public float sideBand = 0.04f;
+
+    [Header("Corner ramps")]
+    [Tooltip("Extra slope (degrees) out of each corner.")]
+    [Range(0f, 20f)] public float cornerSlope = 4f;
+    [Tooltip("How far (m) from both a side wall and an end wall counts as the corner.")]
+    public float cornerBand = 0.06f;
 
     [Header("Stall nudge")]
-    [Tooltip("Below this speed (m/s) a ball counts as stalled.")]
+    [Tooltip("Below this speed (m/s) a ball counts as still.")]
     public float stallSpeed = 0.04f;
-    [Tooltip("Seconds stalled before it gets nudged.")]
-    public float stallTime = 2f;
-    [Tooltip("Speed of the nudge (m/s).")]
-    public float stallNudge = 0.4f;
+    [Tooltip("Seconds still before it gets nudged.")]
+    public float stallTime = 3f;
+    [Tooltip("Speed (m/s) of the nudge, downhill.")]
+    public float stallNudge = 0.08f;
+
+    [Header("Gizmo")]
+    [Tooltip("Spacing (m) of the downhill arrows drawn when this object is selected.")]
+    public float gizmoSpacing = 0.04f;
 
     Bounds bounds;
     bool hasBounds;
-    readonly System.Collections.Generic.Dictionary<BallBehaviour, float> stalledSince =
-        new System.Collections.Generic.Dictionary<BallBehaviour, float>();
+    readonly Dictionary<BallBehaviour, float> stalledSince = new Dictionary<BallBehaviour, float>();
+    readonly List<float> rodLines = new List<float>();
+    float crestHeight; // the same for every crest, so a ball cannot roll over one into the next valley
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void EnsureExists()
     {
         if (FindAnyObjectByType<FieldForces>() != null) return;
+        Debug.LogWarning("FieldForces: the scene has none, so a default one was created. Add the Systems prefab to the scene.");
         new GameObject("FieldForces (auto)").AddComponent<FieldForces>();
+    }
+
+    // Two copies would push every ball twice, so only the first one runs.
+    static FieldForces instance;
+
+    void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Debug.LogWarning($"Two FieldForces: '{instance.name}' and '{name}'. The one on '{name}' is disabled.");
+            enabled = false;
+            return;
+        }
+        instance = this;
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
     }
 
     void Start()
     {
-        if (field == null)
-        {
-            var go = GameObject.Find("Field");
-            if (go != null) field = go.transform;
-        }
-
-        if (field != null)
-        {
-            if (field.TryGetComponent(out Collider col)) { bounds = col.bounds; hasBounds = true; }
-            else if (field.TryGetComponent(out Renderer rend)) { bounds = rend.bounds; hasBounds = true; }
-        }
-
+        hasBounds = TryFindBounds(out bounds);
         if (!hasBounds)
             Debug.LogWarning("FieldForces: couldn't find the field's bounds; set 'field' in the Inspector.");
     }
 
+    bool TryFindBounds(out Bounds b)
+    {
+        b = default;
+        Transform f = field;
+        if (f == null)
+        {
+            var go = GameObject.Find("Field");
+            if (go != null) f = go.transform;
+        }
+        if (f == null) return false;
+        if (f.TryGetComponent(out Collider col)) { b = col.bounds; return true; }
+        if (f.TryGetComponent(out Renderer rend)) { b = rend.bounds; return true; }
+        return false;
+    }
+
+    // ---------------- PHYSICS ----------------
+
     void FixedUpdate()
     {
         if (!hasBounds) return;
+        CollectRodLines(RodInputHub.Rods);
+        float g = Physics.gravity.magnitude;
 
-        float minX = bounds.min.x + inset, maxX = bounds.max.x - inset;
-        float minZ = bounds.min.z + inset, maxZ = bounds.max.z - inset;
-        Vector3 centre = bounds.center;
-
-        foreach (var ball in BallBehaviour.Active)
+        foreach (BallBehaviour ball in BallBehaviour.Active)
         {
             if (ball == null || !ball.InPlay) continue;
             Rigidbody rb = ball.Body;
             if (rb == null || rb.isKinematic) continue;
 
             Vector3 p = rb.position;
-            Vector3 push = Vector3.zero;
+            Vector2 slope = SlopeAt(p.x, p.z);
+            if (slope != Vector2.zero)
+                rb.AddForce(new Vector3(slope.x, 0f, slope.y) * g, ForceMode.Acceleration);
 
-            // ---- side edges (along X) ----
-            float dLow = p.x - minX, dHigh = maxX - p.x;
-            if (dLow < edgeBand) push.x += edgeAcceleration * (1f - Mathf.Clamp01(dLow / edgeBand));
-            if (dHigh < edgeBand) push.x -= edgeAcceleration * (1f - Mathf.Clamp01(dHigh / edgeBand));
-
-            // ---- corners: near a side AND near an end ----
-            bool nearSide = dLow < edgeBand || dHigh < edgeBand;
-            bool nearEnd = (p.z - minZ) < cornerBand || (maxZ - p.z) < cornerBand;
-            if (nearSide && nearEnd)
-            {
-                Vector3 toCentre = centre - p;
-                toCentre.y = 0f;
-                push += toCentre.normalized * cornerAcceleration;
-            }
-
-            if (push != Vector3.zero)
-                rb.AddForce(push, ForceMode.Acceleration);
-
-            // ---- stall nudge ----
-            Vector3 v = rb.linearVelocity;
-            v.y = 0f;
-            if (v.magnitude < stallSpeed)
-            {
-                if (!stalledSince.TryGetValue(ball, out float since))
-                {
-                    stalledSince[ball] = Time.time;
-                }
-                else if (Time.time - since > stallTime)
-                {
-                    Vector3 dir = centre - p;
-                    dir.y = 0f;
-                    dir = (dir.normalized + new Vector3(Random.Range(-0.4f, 0.4f), 0f, Random.Range(-0.4f, 0.4f))).normalized;
-                    rb.AddForce(dir * stallNudge, ForceMode.VelocityChange);
-                    stalledSince.Remove(ball);
-                }
-            }
-            else
-            {
-                stalledSince.Remove(ball);
-            }
+            RollingResistance(rb);
+            Stall(ball, rb, slope);
         }
     }
 
-    void OnDrawGizmosSelected()
+    // Opposes the horizontal motion; never reverses it.
+    void RollingResistance(Rigidbody rb)
     {
-        if (!hasBounds) return;
+        if (rollingResistance <= 0f) return;
+        Vector3 v = rb.linearVelocity;
+        v.y = 0f;
+        float speed = v.magnitude;
+        if (speed < 1e-5f) return;
+
+        float dv = Mathf.Min(speed, rollingResistance * Time.fixedDeltaTime);
+        rb.AddForce(-v / speed * dv, ForceMode.VelocityChange);
+    }
+
+    void Stall(BallBehaviour ball, Rigidbody rb, Vector2 slope)
+    {
+        Vector3 v = rb.linearVelocity;
+        v.y = 0f;
+        if (v.magnitude >= stallSpeed)
+        {
+            stalledSince.Remove(ball);
+            return;
+        }
+
+        if (!stalledSince.TryGetValue(ball, out float since))
+        {
+            stalledSince[ball] = Time.time;
+            return;
+        }
+        if (Time.time - since < stallTime) return;
+
+        stalledSince.Remove(ball);
+
+        // On flat ground (a rod line) the ball is in reach: leave it.
+        if (slope.sqrMagnitude < 1e-8f) return;
+
+        Vector2 down = slope.normalized;
+        Vector2 side = new Vector2(-down.y, down.x) * Random.Range(-0.3f, 0.3f);
+        Vector2 dir = (down + side).normalized;
+        rb.AddForce(new Vector3(dir.x, 0f, dir.y) * stallNudge, ForceMode.VelocityChange);
+    }
+
+    void CollectRodLines(IEnumerable<FoosballController> rods)
+    {
+        rodLines.Clear();
+        foreach (FoosballController rod in rods)
+            if (rod != null) rodLines.Add(rod.transform.position.z);
+        rodLines.Sort();
+
+        // All crests get the same height. The narrowest half-gap (rod to
+        // crest, or outermost rod to the end of the field) has the steepest
+        // slope, rodSlope; with a sine profile the height is tan × D × 2/π.
+        crestHeight = 0f;
+        if (rodLines.Count == 0) return;
+        float minZ = bounds.min.z + inset, maxZ = bounds.max.z - inset;
+        float narrowest = Mathf.Min(rodLines[0] - minZ, maxZ - rodLines[rodLines.Count - 1]);
+        for (int i = 0; i + 1 < rodLines.Count; i++)
+            narrowest = Mathf.Min(narrowest, (rodLines[i + 1] - rodLines[i]) / 2f);
+        if (narrowest > 1e-4f)
+            crestHeight = Tan(rodSlope) * narrowest * 2f / Mathf.PI;
+    }
+
+    /// <summary>
+    /// The downhill direction at (x, z) on the field, as an (x, z) vector
+    /// whose length is tan(slope). Zero on flat ground.
+    /// </summary>
+    Vector2 SlopeAt(float x, float z)
+    {
         float minX = bounds.min.x + inset, maxX = bounds.max.x - inset;
         float minZ = bounds.min.z + inset, maxZ = bounds.max.z - inset;
+        Vector2 s = Vector2.zero;
+
+        // ---- rod valleys (along z) ----
+        if (crestHeight > 0f && rodLines.Count > 0)
+        {
+            int nearest = 0;
+            for (int i = 1; i < rodLines.Count; i++)
+                if (Mathf.Abs(z - rodLines[i]) < Mathf.Abs(z - rodLines[nearest])) nearest = i;
+
+            float rod = rodLines[nearest];
+            float d = z - rod;
+            // Distance from this rod line to the crest on the ball's side:
+            // half the gap to the next rod, or the end of the field.
+            float crest = d >= 0f
+                ? (nearest + 1 < rodLines.Count ? (rodLines[nearest + 1] - rod) / 2f : maxZ - rod)
+                : (nearest > 0 ? (rod - rodLines[nearest - 1]) / 2f : rod - minZ);
+
+            // Height h(d) = crestHeight × (1 − cos(90° × d / crest)): 0 on the
+            // rod line, crestHeight at the crest. Its slope is the sine below.
+            if (crest > 1e-4f && Mathf.Abs(d) > 1e-5f)
+            {
+                float t = Mathf.Clamp01(Mathf.Abs(d) / crest);
+                float steepest = crestHeight * Mathf.PI / (2f * crest);
+                s.y -= Mathf.Sign(d) * steepest * Mathf.Sin(0.5f * Mathf.PI * t);
+            }
+        }
+
+        // ---- side ramps (along x) ----
+        float dLow = x - minX, dHigh = maxX - x;
+        if (sideBand > 0f)
+        {
+            if (dLow < sideBand) s.x += Tan(sideSlope) * (1f - Mathf.Clamp01(dLow / sideBand));
+            if (dHigh < sideBand) s.x -= Tan(sideSlope) * (1f - Mathf.Clamp01(dHigh / sideBand));
+        }
+
+        // ---- corner ramps: near a side wall AND an end wall, out of the corner ----
+        float dzLow = z - minZ, dzHigh = maxZ - z;
+        if (cornerBand > 0f && Mathf.Min(dLow, dHigh) < cornerBand && Mathf.Min(dzLow, dzHigh) < cornerBand)
+        {
+            Vector2 away = new Vector2(dLow < dHigh ? 1f : -1f, dzLow < dzHigh ? 1f : -1f).normalized;
+            s += away * Tan(cornerSlope);
+        }
+
+        return s;
+    }
+
+    static float Tan(float degrees) => Mathf.Tan(degrees * Mathf.Deg2Rad);
+
+    // ---------------- EDITOR ----------------
+
+    void OnDrawGizmosSelected()
+    {
+        // In edit mode the rods are not registered yet, so find them.
+        if (!Application.isPlaying)
+        {
+            if (!TryFindBounds(out bounds)) return;
+            CollectRodLines(FindObjectsByType<FoosballController>(FindObjectsSortMode.None));
+        }
+        else if (!hasBounds) return;
+
+        float step = Mathf.Max(0.01f, gizmoSpacing);
+        float steepest = Mathf.Max(Tan(rodSlope), Tan(sideSlope) + Tan(cornerSlope), 1e-4f);
         float y = bounds.max.y + 0.005f;
-        float lenZ = maxZ - minZ, lenX = maxX - minX;
 
-        Gizmos.color = new Color(0f, 1f, 1f, 0.35f);
-        Gizmos.DrawCube(new Vector3(minX + edgeBand / 2f, y, (minZ + maxZ) / 2f), new Vector3(edgeBand, 0.001f, lenZ));
-        Gizmos.DrawCube(new Vector3(maxX - edgeBand / 2f, y, (minZ + maxZ) / 2f), new Vector3(edgeBand, 0.001f, lenZ));
+        for (float x = bounds.min.x + inset + step / 2f; x < bounds.max.x - inset; x += step)
+        for (float z = bounds.min.z + inset + step / 2f; z < bounds.max.z - inset; z += step)
+        {
+            Vector2 s = SlopeAt(x, z);
+            float k = s.magnitude / steepest;
+            if (k < 0.02f) continue;
 
-        Gizmos.color = new Color(1f, 0.5f, 0f, 0.35f);
-        Gizmos.DrawCube(new Vector3((minX + maxX) / 2f, y, minZ + cornerBand / 2f), new Vector3(lenX, 0.001f, cornerBand));
-        Gizmos.DrawCube(new Vector3((minX + maxX) / 2f, y, maxZ - cornerBand / 2f), new Vector3(lenX, 0.001f, cornerBand));
+            Gizmos.color = Color.Lerp(new Color(0f, 1f, 1f, 0.6f), new Color(1f, 0.4f, 0f, 0.9f), k);
+            Vector3 from = new Vector3(x, y, z);
+            Vector3 to = from + new Vector3(s.x, 0f, s.y).normalized * (step * 0.8f * Mathf.Clamp01(k));
+            Gizmos.DrawLine(from, to);
+            Gizmos.DrawSphere(to, step * 0.06f);
+        }
     }
 }

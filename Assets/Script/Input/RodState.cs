@@ -1,5 +1,3 @@
-public enum FoosTeam { Red = 0, Blue = 1 }
-
 /// <summary>
 /// Hardware-independent snapshot of one rod. Every input source (serial rods,
 /// mouse/keyboard, future network players) produces these; gameplay only reads these.

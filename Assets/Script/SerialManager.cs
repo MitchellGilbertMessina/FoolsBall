@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using System.IO.Ports;
 using System.Globalization;
 using System.Threading;
@@ -9,21 +10,36 @@ public class SerialManager : MonoBehaviour
 
     [Header("Connection Settings")]
     public int baudRate = 115200;
-    public int minExpectedValues = 5;
-    public int maxExpectedValues = 10;
+
+    [Tooltip("What the firmware sends. A port is accepted only when its lines have at least the values this profile reads. See Hardware/README.md.")]
+    public RodHardwareProfile profile;
 
     [Header("Debug")]
     [Tooltip("Log every line received from the Arduino (very noisy)")]
     public bool logRawLines = false;
+    [Tooltip("Log at most one raw line per this many seconds (0 = every line, which floods the Console).")]
+    public float logInterval = 0.25f;
+
+    // The serial thread cannot read Unity's clock, so it keeps its own.
+    readonly System.Diagnostics.Stopwatch logClock = System.Diagnostics.Stopwatch.StartNew();
+    double lastLogSeconds = -1.0;
 
     private SerialPort serial;
     private Thread serialThread;
     private volatile bool keepReading = true;
 
     private readonly object dataLock = new object();
-    // Room for 8+ rods; values beyond what the Arduino sends just stay 0.
+    // The most values a line may have. The profile's highest index must fit.
     private const int ValueCapacity = 64;
     private float[] parsedValues = new float[ValueCapacity];
+
+    // Copied from the profile in Awake. The serial thread must not touch
+    // Unity objects, so it reads this number, not the asset.
+    private volatile int requiredValues = 1;
+
+    // Ports already warned about (serial thread only), so a rescan every
+    // second does not repeat the same warning.
+    private readonly HashSet<string> warnedPorts = new HashSet<string>();
 
     // Commands that must run on Unity's main thread (Destroy etc. can't run on the serial thread)
     private volatile bool resetRequested = false;
@@ -33,7 +49,6 @@ public class SerialManager : MonoBehaviour
 
     // ---------------- STATE ----------------
     public bool IsConnected { get; private set; }
-    public bool HasNewData { get; private set; }
     public string ConnectedPort { get; private set; }
 
     /// <summary>Data lines parsed since the current connection was made.</summary>
@@ -46,12 +61,27 @@ public class SerialManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            // Remove only this component. Destroy(gameObject) would also
+            // remove every other component on the object.
+            Debug.LogError($"Two SerialManagers: '{Instance.name}' and '{name}'. The one on '{name}' is removed.");
+            Destroy(this);
             return;
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
+        // No DontDestroyOnLoad: the game has one scene. If a second scene is
+        // added, make the whole Systems object persistent, not this component.
+
+        if (profile == null)
+        {
+            Debug.LogWarning("SerialManager: no Rod Hardware Profile is set. A port that sends numbers is accepted, but no rod reads the values.");
+        }
+        else
+        {
+            requiredValues = Mathf.Max(1, profile.RequiredValueCount);
+            if (requiredValues > ValueCapacity)
+                Debug.LogError($"SerialManager: profile '{profile.name}' reads {requiredValues} values. The maximum is {ValueCapacity}.");
+        }
 
         serialThread = new Thread(SerialLoop);
         serialThread.IsBackground = true;
@@ -106,13 +136,20 @@ public class SerialManager : MonoBehaviour
 
             // Validate a real data line
             string line = probe.ReadLine().Trim();
-            if (IsValidDataLine(line))
+            int count = CountNumericValues(line);
+
+            if (count >= requiredValues && count <= ValueCapacity)
             {
                 // This is our Arduino — adopt the connection
                 probe.ReadTimeout = 50;
                 serial = probe;
                 return true;
             }
+
+            // The port sends numbers, but not the number the profile reads:
+            // most likely firmware and profile do not match.
+            if (count > 0 && warnedPorts.Add(port))
+                Debug.LogWarning($"Serial: {port} sends {count} values per line, but the hardware profile needs {requiredValues} (max {ValueCapacity}). Check the profile against the firmware.");
         }
         catch (System.Exception) { }
 
@@ -129,20 +166,19 @@ public class SerialManager : MonoBehaviour
         return false;
     }
 
-    bool IsValidDataLine(string line)
+    /// <summary>The number of comma-separated values, or -1 when the line is not all numbers.</summary>
+    static int CountNumericValues(string line)
     {
-        if (string.IsNullOrEmpty(line)) return false;
+        if (string.IsNullOrEmpty(line)) return -1;
 
         string[] parts = line.Split(',');
-        if (parts.Length < minExpectedValues || parts.Length > maxExpectedValues) return false;
-
         foreach (string part in parts)
         {
             if (!float.TryParse(part.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
-                return false;
+                return -1;
         }
 
-        return true;
+        return parts.Length;
     }
 
     // ---------------- THREAD ----------------
@@ -179,7 +215,6 @@ public class SerialManager : MonoBehaviour
             {
                 string line = serial.ReadLine();
                 ParseLine(line);
-                HasNewData = true;
             }
             catch (System.TimeoutException) { }
             catch (System.Exception)
@@ -195,14 +230,22 @@ public class SerialManager : MonoBehaviour
     void ParseLine(string line)
     {
         if (string.IsNullOrEmpty(line)) return;
-        if (logRawLines) Debug.Log("RX: " + line);
+        if (logRawLines)
+        {
+            double now = logClock.Elapsed.TotalSeconds;
+            if (logInterval <= 0f || now - lastLogSeconds >= logInterval)
+            {
+                lastLogSeconds = now;
+                Debug.Log("RX: " + line);
+            }
+        }
 
         line = line.Trim();
 
         // ---------------- COMMANDS ----------------
         if (line == "GAME_RESET")
         {
-            // Handled in Update: ResetGame() destroys objects, which Unity only
+            // Handled in Update: ResetMatch() destroys objects, which Unity only
             // allows on the main thread. Calling it from here threw, and the
             // catch in SerialLoop then closed the port.
             resetRequested = true;
@@ -239,12 +282,12 @@ public class SerialManager : MonoBehaviour
 
     void Update()
     {
-        HasNewData = false;
-
         if (resetRequested)
         {
             resetRequested = false;
-            FoosballGameManager.Instance?.ResetGame();
+            // Explicit null check: ?. does not see Unity's destroyed-object null.
+            FoosballGameManager match = FoosballGameManager.Instance;
+            if (match != null) match.ResetMatch();
         }
     }
 
@@ -274,6 +317,7 @@ public class SerialManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         keepReading = false;
 
         if (serialThread != null && serialThread.IsAlive)
