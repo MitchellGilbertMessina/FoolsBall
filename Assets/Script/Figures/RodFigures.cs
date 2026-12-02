@@ -28,7 +28,7 @@ public sealed class FigureModifier
 /// the outermost figure never reaches into a side wall, also while figures
 /// move or grow.
 ///
-/// The figures are the rod's active children at Awake. Their size and the
+/// The figures are the rod's active children at Awake, except its Pole. Their size and the
 /// axis to widen are measured from their colliders, so a new figure model
 /// works with no code change. Original figures are never destroyed: a removed
 /// one is hidden and comes back first when the count goes up again.
@@ -46,6 +46,8 @@ public class RodFigures : MonoBehaviour
     [Min(1)] public int maxFigures = 4;
     [Tooltip("Metres per second for figure positions; width-scale units per second.")]
     public float speed = 0.3f;
+    [Tooltip("The rod's pole (the child with the capsule mesh and collider). It is not a figure. Empty: a child named 'Pole' is used if there is one.")]
+    public Transform pole;
 
     class Figure
     {
@@ -84,9 +86,10 @@ public class RodFigures : MonoBehaviour
         if (metresPerLocalY <= 0f) metresPerLocalY = 1f;
 
         Vector3 axis = transform.up;
+        if (pole == null) pole = transform.Find("Pole");
         foreach (Transform child in transform)
         {
-            if (!child.gameObject.activeSelf) continue;
+            if (!child.gameObject.activeSelf || child == pole) continue;
             figures.Add(new Figure
             {
                 t = child,
