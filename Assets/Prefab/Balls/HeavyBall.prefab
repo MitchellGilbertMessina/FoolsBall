@@ -62,11 +62,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4922851298325014991, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: hitSpeedScale
-      value: 0.6
+      value: 0.48
       objectReference: {fileID: 0}
     - target: {fileID: 6721242955092397196, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_Mass
-      value: 0.1
+      value: 0.2
       objectReference: {fileID: 0}
     - target: {fileID: 6721242955092397196, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LinearDamping

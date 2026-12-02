@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 352ba477af326435799cac769a9148ca, type: 3}
+  m_Name: Streakers
+  m_EditorClassIdentifier: Assembly-CSharp::StreakersAugment
+  displayName: Streakers!
+  description: '!!!'
+  scope: 1
+  incompatibleWith: []
+  prefab: {fileID: 8048234950214430340, guid: e5215cc5daa23484aaec6fe9cb798a48, type: 3}
+  count: 20
+  visibleAtOnce: 3
+  intervalSpread: 0.4
+  speed: {x: 0.5, y: 0.9}
+  acceleration: 1.5
+  waddle:
+    rollAngle: 30
+    twistAngle: 60
+    stepsPerSecond: 6
+  dropHeight: 0.15
+  settleSeconds: 0.35
+  wallInset: 0.04
+  exitDistance: 0.05
+  rodClearance: 0.035
+  endMargin: 0.05
+  minStripWidth: 0.03
+  maxLifetime: 8

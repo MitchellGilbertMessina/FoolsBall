@@ -505,7 +505,7 @@ GameObject:
   - component: {fileID: 92493594}
   - component: {fileID: 92493598}
   - component: {fileID: 92493599}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: PlayerRed Goalie
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1209,7 +1209,7 @@ GameObject:
   - component: {fileID: 385074169}
   - component: {fileID: 385074168}
   - component: {fileID: 385074167}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1825,6 +1825,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e93e80365d5c345fb8d1741181434686, type: 2}
   - {fileID: 11400000, guid: 42d16c5e62586437eb28ae8f8efc596f, type: 2}
   - {fileID: 11400000, guid: 6f66b908a99824084a8a0957757f248a, type: 2}
+  - {fileID: 11400000, guid: 44e8658faa40349ed9ad419cf3f86099, type: 2}
+  - {fileID: 11400000, guid: 63636cadcab114f7c8cc00165441b13c, type: 2}
   maxActive: 4
   bothTeamsChance: 0.4
   debugGoalKey: 2
@@ -1996,7 +1998,7 @@ GameObject:
   - component: {fileID: 813185112}
   - component: {fileID: 813185111}
   - component: {fileID: 813185116}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: PlayerRed Players
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2196,8 +2198,8 @@ GameObject:
   - component: {fileID: 871237796}
   - component: {fileID: 871237795}
   - component: {fileID: 871237794}
-  m_Layer: 0
-  m_Name: Cube
+  m_Layer: 7
+  m_Name: Lid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2704,7 +2706,7 @@ GameObject:
   - component: {fileID: 1454322430}
   - component: {fileID: 1454322434}
   - component: {fileID: 1454322435}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: PlayerBlue Goalie
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3647,7 +3649,7 @@ GameObject:
   - component: {fileID: 1814632237}
   - component: {fileID: 1814632236}
   - component: {fileID: 1814632235}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Wall (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3803,7 +3805,7 @@ GameObject:
   - component: {fileID: 1957455890}
   - component: {fileID: 1957455889}
   - component: {fileID: 1957455894}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: PlayerBlue Players
   m_TagString: Untagged
   m_Icon: {fileID: 0}

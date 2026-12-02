@@ -100,4 +100,64 @@ public sealed class AugmentContext
 
     /// <summary>t's local position the first time any augment asked. Use it to put things back.</summary>
     public Vector3 Home(Transform t) => Host.Home(t);
+
+    Bounds? fieldBounds;
+
+    /// <summary>
+    /// The playing surface (the 'Field' object's collider, or its renderer),
+    /// found once. Empty bounds at the origin when there is no Field.
+    /// </summary>
+    public Bounds FieldBounds
+    {
+        get
+        {
+            if (fieldBounds.HasValue) return fieldBounds.Value;
+            GameObject f = GameObject.Find("Field");
+            Bounds b = default;
+            if (f != null)
+            {
+                if (f.TryGetComponent(out Collider c)) b = c.bounds;
+                else if (f.TryGetComponent(out Renderer r)) b = r.bounds;
+            }
+            fieldBounds = b;
+            return b;
+        }
+    }
+
+    /// <summary>
+    /// The usable z ranges ("strips") between rod lines, and between the outer
+    /// rods and the end walls. The rod bars hang lower than a character is
+    /// tall, so a character stays in its strip. endMargin is kept from the end
+    /// walls, rodClearance from each rod line; strips narrower than minWidth
+    /// after that are left out.
+    /// </summary>
+    public List<Vector2> RodStrips(float endMargin, float rodClearance, float minWidth)
+    {
+        Bounds b = FieldBounds;
+        var lines = new List<float>();
+        foreach (FoosballController rod in RodInputHub.Rods)
+            if (rod != null) lines.Add(rod.transform.position.z);
+        lines.Sort();
+
+        var edges = new List<(float z, float clearance)> { (b.min.z, endMargin) };
+        foreach (float z in lines) edges.Add((z, rodClearance));
+        edges.Add((b.max.z, endMargin));
+
+        var strips = new List<Vector2>();
+        for (int i = 0; i + 1 < edges.Count; i++)
+        {
+            float lo = edges[i].z + edges[i].clearance, hi = edges[i + 1].z - edges[i + 1].clearance;
+            if (hi - lo >= minWidth) strips.Add(new Vector2(lo, hi));
+        }
+        return strips;
+    }
+
+    /// <summary>A random point on the pitch surface, at least margin (m) from its edges.</summary>
+    public Vector3 RandomPointOnField(float margin)
+    {
+        Bounds b = FieldBounds;
+        float x = Random.Range(b.min.x + margin, Mathf.Max(b.min.x + margin, b.max.x - margin));
+        float z = Random.Range(b.min.z + margin, Mathf.Max(b.min.z + margin, b.max.z - margin));
+        return new Vector3(x, b.max.y, z);
+    }
 }
