@@ -15,5 +15,10 @@ MonoBehaviour:
   displayName: 
   description: Wider goals!
   scope: 0
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith:
+  - {fileID: 11400000, guid: 977bd6eef181e4faea9300a80a3d2f5c, type: 2}
+  weight: 1
   scale: 1.6

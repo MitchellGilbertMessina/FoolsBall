@@ -25,11 +25,11 @@ public class MouseRodSource : RodInputSource
 
     [Header("Spin (scroll)")]
     [Tooltip("Spin speed added per unit of scroll (degrees/second). One wheel notch ≈ 1 unit.")]
-    public float scrollImpulse = 400f;
+    public float scrollImpulse = 250f;
     [Tooltip("How quickly spin coasts to a stop. Higher = stops sooner, lower = more flywheel.")]
     public float spinDamping = 7f;
     [Tooltip("Cap on spin speed (degrees/second).")]
-    public float maxSpinSpeed = 2000f;
+    public float maxSpinSpeed = 1200f;
     [Tooltip("Flip if scrolling up spins the wrong way (e.g. macOS natural scrolling).")]
     public bool invertScroll = false;
 
@@ -181,7 +181,11 @@ public class MouseRodSource : RodInputSource
     void RebuildScreenOrder()
     {
         screenOrder.Clear();
-        screenOrder.AddRange(RodInputHub.Rods);
+        // Only the rods the mouse really drives: a rod that another source
+        // (the Arduino) drives cannot be selected, so Space always reaches a
+        // rod whose button the mouse provides.
+        foreach (FoosballController r in RodInputHub.Rods)
+            if (!RodInputHub.IsDrivenByOtherSource(r.rodId, this)) screenOrder.Add(r);
 
         Camera cam = Camera.main;
         if (cam != null)

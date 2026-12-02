@@ -15,5 +15,13 @@ MonoBehaviour:
   displayName: Misshapen Ball!
   description: MIsshapen Ball!
   scope: 1
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
   ballPrefab: {fileID: 5602011909106966864, guid: fd7aa115d8b22492b8049830eedf5252, type: 3}
+  otherBallPrefabs:
+  - {fileID: 6015756573047277786, guid: 762519ba7f8854ec384afd6f08a877e2, type: 3}
+  - {fileID: 5760764312644406916, guid: febf0c20a05304a75849368222561ead, type: 3}
+  - {fileID: 13296612149488478, guid: ef3cfac9b4fe74be5afaf39e5cd2838c, type: 3}

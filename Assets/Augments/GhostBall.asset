@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5155f73ba10f4148bf9b4db78c5ef2f, type: 3}
+  m_Name: GhostBall
+  m_EditorClassIdentifier: Assembly-CSharp::GhostBallAugment
+  displayName: Ghost Ball!
+  description: '!!!'
+  scope: 1
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
+  incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
+  duration: 30
+  period: 4
+  hiddenFraction: 0.3
+  includeDecoys: 1

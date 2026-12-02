@@ -15,4 +15,9 @@ MonoBehaviour:
   displayName: 
   description: Split the goals in two!
   scope: 0
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith:
+  - {fileID: 11400000, guid: 1a7b3a6fd1b5d47e4b2abcd88c0d185d, type: 2}
+  weight: 1

@@ -56,6 +56,7 @@ public class RodInputHub : MonoBehaviour
     readonly bool[] teamButton = new bool[2];
     readonly bool[] teamButtonPrev = new bool[2];
     GUIStyle hudStyle;
+    AugmentManager augments; // for the augment list in the overlay
 
     public RodInputSource ActiveSource => active;
 
@@ -64,6 +65,7 @@ public class RodInputHub : MonoBehaviour
     static void ResetStatics()
     {
         rods.Clear();
+        slideModifiers.Clear();
         Instance = null;
     }
 
@@ -166,11 +168,45 @@ public class RodInputHub : MonoBehaviour
 
     // ---------------- PUBLIC API ----------------
 
+    // Changes to the input of whole teams, added by augments (Reverse
+    // Controls): owner -> (teams, slide scale, angle scale).
+    static readonly Dictionary<object, (TeamMask teams, float slide, float angle)> slideModifiers =
+        new Dictionary<object, (TeamMask, float, float)>();
+
+    /// <summary>Multiplies the slide (and angle) input of these teams' rods; -1 mirrors it.</summary>
+    public static void SetInputModifier(object owner, TeamMask teams, float slideScale, float angleScale = 1f) =>
+        slideModifiers[owner] = (teams, slideScale, angleScale);
+
+    public static void RemoveInputModifier(object owner) => slideModifiers.Remove(owner);
+
+    static RodState ApplyModifiers(int rodId, RodState s)
+    {
+        if (slideModifiers.Count == 0) return s;
+        FoosballController rod = null;
+        foreach (FoosballController r in rods) if (r != null && r.rodId == rodId) { rod = r; break; }
+        if (rod == null) return s;
+
+        foreach (var m in slideModifiers.Values)
+        {
+            if (!m.teams.Includes(rod.team)) continue;
+            s.slide *= m.slide;
+            s.angle *= m.angle;
+        }
+        return s;
+    }
+
     public static RodState GetRod(int rodId)
     {
         var hub = Instance;
-        if (hub != null && hub.TryGetEffective(rodId, out RodState s)) return s;
+        if (hub != null && hub.TryGetEffective(rodId, out RodState s)) return ApplyModifiers(rodId, s);
         return RodState.Neutral;
+    }
+
+    /// <summary>True when a source other than `source` (for example the Arduino) drives this rod.</summary>
+    public static bool IsDrivenByOtherSource(int rodId, RodInputSource source)
+    {
+        var hub = Instance;
+        return hub != null && hub.active != null && hub.active != source && hub.active.TryGetRod(rodId, out _);
     }
 
     // The active source if it maps this rod, else the fallback (mouse).
@@ -234,6 +270,10 @@ public class RodInputHub : MonoBehaviour
             if (!mouseSource.CursorCaptured)
                 sb.Append("\n<color=#ffd166>Click the game view to grab the rod</color>");
         }
+
+        // The augments in play (debug).
+        if (augments == null) augments = FindAnyObjectByType<AugmentManager>();
+        if (augments != null) sb.Append("\n\n").Append(augments.DebugSummary());
 
         var content = new GUIContent(sb.ToString());
         Vector2 size = hudStyle.CalcSize(content);

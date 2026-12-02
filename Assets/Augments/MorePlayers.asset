@@ -15,5 +15,9 @@ MonoBehaviour:
   displayName: 
   description: Gain a player on a rod!
   scope: 0
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
   delta: 1

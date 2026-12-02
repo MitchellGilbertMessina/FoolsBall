@@ -3,22 +3,24 @@ using UnityEngine;
 
 /// <summary>
 /// Decoy Multiball: the next serve (by either team) fires the real ball and
-/// all the decoys in one go. Decoys look like the real ball (they use the
-/// current ball type), cannot score, and do not count toward the serve limit.
-/// The real ball gets a slightly different material. Later presses fire
-/// normal real balls.
+/// all the decoys in one go. Decoys are the current ball type (Heavy,
+/// Bouncy, ...), tinted darker; they cannot score and do not count
+/// toward the serve limit. Later presses fire normal real balls.
 ///
-/// It ends by itself when its serve has happened and all its decoys are gone
-/// (after a goal, every ball fades). If the cap or a reset ends it before the
-/// serve, nothing is fired. It acts on the whole table (scope Table).
+/// It ends by itself when its serve has happened and all its decoys are gone:
+/// a decoy drops away when it rolls into a goal, and fades by itself after
+/// decoyLifetime seconds. If the cap or a reset ends it before the serve,
+/// nothing is fired. It acts on the whole table (scope Table).
 /// </summary>
 [CreateAssetMenu(fileName = "DecoyMultiball", menuName = "FoolsBall/Augments/Decoy Multiball")]
 public class DecoyMultiballAugment : AugmentDefinition
 {
     [Tooltip("Decoys fired with the real ball.")]
     [Min(0)] public int decoys = 19;
-    [Tooltip("The real ball's look, so a sharp eye can find it.")]
-    public Material realBallMaterial;
+    [Tooltip("Seconds before each decoy fades away by itself (0 = never). A decoy that rolls into a goal first drops away at once.")]
+    public float decoyLifetime = 45f;
+    [Tooltip("Multiplies each decoy's colour: decoys look clearly darker than the real ball, so a sharp eye can find it (white = no change).")]
+    public Color decoyTint = new Color(0.6f, 0.6f, 0.6f, 1f);
 
     public DecoyMultiballAugment() { scope = AugmentScope.Table; }
 
@@ -30,7 +32,8 @@ public class DecoyMultiballAugment : AugmentDefinition
         run.modifier = new ServeModifier
         {
             decoys = decoys,
-            realBallMaterial = realBallMaterial,
+            decoyLifetime = decoyLifetime,
+            decoyTint = decoyTint,
             oneShot = true,
             Served = fired => run.fired = fired,
         };

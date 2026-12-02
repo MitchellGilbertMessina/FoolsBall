@@ -18,7 +18,12 @@ using Random = UnityEngine.Random;
 /// activation in play, with no new entry.
 ///
 /// Conflict: the targets overlap, and one of the two augments lists the other
-/// in incompatibleWith.
+/// in incompatibleWith. The augment in play ends.
+///
+/// Block: one of the two lists the other in cannotRunWith. The new augment
+/// cannot target the teams that have the other one.
+///
+/// The pick is random, in proportion to each augment's weight.
 ///
 /// The manager also runs the motion for the augments (Glide) and remembers
 /// where objects started (Home), because augment assets cannot run
@@ -47,14 +52,42 @@ public class AugmentManager : MonoBehaviour
     readonly List<Activation> active = new List<Activation>();
     AugmentContext ctx;
 
+    /// <summary>
+    /// One line per augment in play, for the debug overlay: "Name → Red".
+    /// </summary>
+    public string DebugSummary()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"<b>Augments</b> {active.Count}/{maxActive}");
+        if (active.Count == 0) sb.Append("\n   <color=#aaaaaa>none</color>");
+        foreach (Activation a in active)
+        {
+            string name = a.Definition != null ? a.Definition.Name : a.GetType().Name;
+            string who = a.Definition != null && a.Definition.scope == AugmentScope.Table ? "table"
+                       : a.Targets == TeamMask.Both ? "both"
+                       : a.Targets == TeamMask.Red ? "<color=#ff6b6b>Red</color>"
+                       : a.Targets == TeamMask.Blue ? "<color=#6bb7ff>Blue</color>" : a.Targets.ToString();
+            sb.Append($"\n   {name}  →  {who}");
+        }
+        return sb.ToString();
+    }
+
     /// <summary>The augments in play, oldest first.</summary>
     public IReadOnlyList<Activation> Active => active;
 
     /// <summary>
     /// An augment started (false) or was applied again to one team (true).
-    /// For display only (MatchHud via MatchFlow); the change has already happened.
+    /// For display only (for example the planned decal images); the change has already happened.
     /// </summary>
     public event Action<Activation, bool> Announced;
+
+    /// <summary>
+    /// An augment took effect on these teams: (definition, the teams it
+    /// affected this time, applied again). Unlike Announced, an augment that
+    /// is applied again to one team reports only that team. For displays such
+    /// as the augment projectors.
+    /// </summary>
+    public event Action<AugmentDefinition, TeamMask, bool> AugmentShown;
 
     // ---------------- LIFECYCLE ----------------
 
@@ -171,7 +204,7 @@ public class AugmentManager : MonoBehaviour
         activation.Targets = targets;
         active.Add(activation);
         Debug.Log($"Augment: {def.Name} on {targets} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
-        Announce(activation, false);
+        Announce(activation, false, targets);
         return true;
     }
 
@@ -182,12 +215,12 @@ public class AugmentManager : MonoBehaviour
     bool Pick(FoosTeam scoringTeam, out AugmentDefinition def, out TeamMask targets)
     {
         var candidates = new List<AugmentDefinition>();
-        foreach (AugmentDefinition d in pool) if (d != null) candidates.Add(d);
+        foreach (AugmentDefinition d in pool) if (d != null && d.weight > 0f) candidates.Add(d);
 
-        // Random order: try each candidate once.
+        // Random order, by weight: try each candidate once.
         while (candidates.Count > 0)
         {
-            int i = Random.Range(0, candidates.Count);
+            int i = WeightedIndex(candidates);
             def = candidates[i];
             candidates.RemoveAt(i);
 
@@ -205,6 +238,21 @@ public class AugmentManager : MonoBehaviour
         def = null;
         targets = TeamMask.None;
         return false;
+    }
+
+    // An index with a chance in proportion to its weight (all weights are above 0).
+    static int WeightedIndex(List<AugmentDefinition> candidates)
+    {
+        float total = 0f;
+        foreach (AugmentDefinition d in candidates) total += d.weight;
+
+        float r = Random.value * total;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            r -= candidates[i].weight;
+            if (r < 0f) return i;
+        }
+        return candidates.Count - 1;
     }
 
     /// <summary>
@@ -229,7 +277,7 @@ public class AugmentManager : MonoBehaviour
             active.RemoveAt(i);
             active.Add(a);
             Debug.Log($"Augment: {def.Name} applied again on {team} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
-            Announce(a, true);
+            Announce(a, true, team.Mask());
             return;
         }
     }
@@ -237,11 +285,13 @@ public class AugmentManager : MonoBehaviour
     // A display listener must not break the augment flow.
     int announcements; // counts Announce calls, so OnGoal can tell whether anything was shown
 
-    void Announce(Activation a, bool again)
+    void Announce(Activation a, bool again, TeamMask teams)
     {
         announcements++;
         try { Announced?.Invoke(a, again); }
         catch (Exception e) { Debug.LogError($"Augment: an Announced listener failed.\n{e}", this); }
+        try { AugmentShown?.Invoke(a.Definition, teams, again); }
+        catch (Exception e) { Debug.LogError($"Augment: an AugmentShown listener failed.\n{e}", this); }
     }
 
     /// <summary>
@@ -252,6 +302,7 @@ public class AugmentManager : MonoBehaviour
     bool RollTargets(AugmentDefinition def, out TeamMask targets)
     {
         TeamMask free = def.CanReapply ? TeamMask.Both : TeamMask.Both & ~TeamsWith(def);
+        free &= ~TeamsBlocking(def);
 
         if (def.scope == AugmentScope.Table)
         {
@@ -261,7 +312,7 @@ public class AugmentManager : MonoBehaviour
 
         if (free == TeamMask.Both)
         {
-            if (Random.value < bothTeamsChance) targets = TeamMask.Both;
+            if (def.allowBothTeams && Random.value < bothTeamsChance) targets = TeamMask.Both;
             else targets = Random.value < 0.5f ? TeamMask.Red : TeamMask.Blue;
             return true;
         }
@@ -284,6 +335,21 @@ public class AugmentManager : MonoBehaviour
         return teams;
     }
 
+    /// <summary>The teams where an augment in play forbids def (Cannot Run With, either way).</summary>
+    TeamMask TeamsBlocking(AugmentDefinition def)
+    {
+        TeamMask teams = TeamMask.None;
+        foreach (Activation a in active)
+        {
+            AugmentDefinition other = a.Definition;
+            if (other == null) continue;
+            if ((other.cannotRunWith != null && other.cannotRunWith.Contains(def)) ||
+                (def.cannotRunWith != null && def.cannotRunWith.Contains(other)))
+                teams |= a.Targets;
+        }
+        return teams;
+    }
+
     static bool SameAugment(Activation a, AugmentDefinition def) =>
         a.Definition != null && a.Definition.GetType() == def.GetType();
 
@@ -297,14 +363,13 @@ public class AugmentManager : MonoBehaviour
         owner != null && owner.incompatibleWith != null && owner.incompatibleWith.Contains(other);
 
     /// <summary>
-    /// Acts as if a random team scored: every ball fades, as after a real goal,
-    /// then an augment starts. The score does not change.
+    /// Acts as if a random team scored: an augment starts, and the balls play
+    /// on, as after a real goal. The score does not change.
     /// </summary>
     [ContextMenu("Debug Goal")]
     public void DebugGoal()
     {
         if (!Application.isPlaying) return;
-        if (match != null) match.DiscardBalls();
         OnGoal(Random.value < 0.5f ? FoosTeam.Red : FoosTeam.Blue);
     }
 

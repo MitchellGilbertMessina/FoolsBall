@@ -30,6 +30,11 @@ public static class FadeUtil
             foreach (Material m in r.materials) // per-renderer copies of every slot
             {
                 cleanup.copies.Add(m);
+                // An opaque URP Lit / Simple Lit / Unlit copy becomes
+                // transparent now, so the object can stay opaque during play
+                // (decals only draw on opaque surfaces) and still fade out.
+                if (m.renderQueue < 3000) TryMakeTransparent(m);
+
                 string prop = m.HasProperty("_BaseColor") ? "_BaseColor" : m.HasProperty("_Color") ? "_Color" : null;
                 if (prop != null && m.renderQueue >= 3000) faded.Add((m, prop, m.GetColor(prop)));
                 else shrink = true;
@@ -63,6 +68,28 @@ public static class FadeUtil
         }
 
         if (target != null) Object.Destroy(target);
+    }
+
+    /// <summary>
+    /// Switches a URP material (one with a _Surface setting: Lit, Simple Lit,
+    /// Unlit) from opaque to alpha-blended transparent at runtime. Other
+    /// shaders are left alone (the object then shrinks instead).
+    /// </summary>
+    public static void TryMakeTransparent(Material m)
+    {
+        if (!m.HasProperty("_Surface")) return;
+
+        m.SetFloat("_Surface", 1f); // Transparent
+        if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f); // Alpha
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (m.HasProperty("_SrcBlendAlpha")) m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        if (m.HasProperty("_DstBlendAlpha")) m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
     }
 }
 

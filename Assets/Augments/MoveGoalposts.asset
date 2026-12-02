@@ -15,5 +15,9 @@ MonoBehaviour:
   displayName: 
   description: Move the goalposts!
   scope: 0
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
   minShift: 0.1

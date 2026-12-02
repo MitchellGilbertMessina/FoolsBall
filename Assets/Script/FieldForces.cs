@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// The pitch as a gentle, invisible landscape. Each physics step, every ball
-/// in play is pulled downhill with g × tan(slope), as on a real tilted table
-/// (the same pull for every ball type). The landscape is three shapes:
+/// in play is pulled downhill with g × tan(slope), as on a real tilted table,
+/// times the ball's fieldForceScale (1 for most types; higher for balls that
+/// do not roll well). The landscape is three shapes:
 ///
 ///  - Rod valleys: each rod line is a shallow trough, with a crest halfway to
 ///    the next rod. A ball can rest on a rod line (in reach of a figure) but
@@ -78,6 +79,61 @@ public class FieldForces : MonoBehaviour
     // Two copies would push every ball twice, so only the first one runs.
     static FieldForces instance;
 
+    /// <summary>The FieldForces in the scene, or null.</summary>
+    public static FieldForces Instance => instance;
+
+    // Extra tilts added by augments (Tilted Table): a downhill vector (x, z)
+    // whose length is tan(angle), on the whole field or one half of it.
+    struct Tilt { public Vector2 downhill; public float maxSpeed; public Vector2 stopPoint; public bool hasStop; public float lip; }
+    readonly Dictionary<object, Tilt> tilts = new Dictionary<object, Tilt>();
+
+    /// <summary>
+    /// Adds (or replaces) a tilt. downhill is the world (x, z) direction a
+    /// ball is pushed; its length is tan(angle).
+    ///  - maxSpeed: the tilt only creeps a ball: its push fades to zero as the
+    ///    ball's speed downhill reaches maxSpeed, so a ball never builds up
+    ///    enough speed to coast over a rod valley (fast shots get no push).
+    ///  - stopPoint: when set, the tilt stops at the line through this (x, z)
+    ///    point across the downhill direction (for example a goalie's rod
+    ///    line).
+    ///  - lip: past that line the push turns round, lip times as strong, like
+    ///    the table rising in front of the goal: a drifting ball stops there,
+    ///    a real shot goes through. 0 = no push past the line.
+    /// </summary>
+    public void SetTilt(object owner, Vector2 downhill, float maxSpeed, Vector2? stopPoint = null, float lip = 0f) =>
+        tilts[owner] = new Tilt
+        {
+            downhill = downhill,
+            maxSpeed = maxSpeed,
+            stopPoint = stopPoint ?? Vector2.zero,
+            hasStop = stopPoint.HasValue,
+            lip = lip,
+        };
+
+    // The tilts' push on one ball (acceleration / g): creeping only, and
+    // only before each tilt's stop line.
+    Vector2 TiltPush(Vector2 position, Vector2 velocity)
+    {
+        Vector2 push = Vector2.zero;
+        foreach (Tilt t in tilts.Values)
+        {
+            float tan = t.downhill.magnitude;
+            if (tan < 1e-6f) continue;
+            Vector2 dir = t.downhill / tan;
+            if (t.hasStop && Vector2.Dot(position - t.stopPoint, dir) >= 0f)
+            {
+                push -= t.downhill * t.lip; // past the line: the lip pushes back
+                continue;
+            }
+            float along = Vector2.Dot(velocity, dir);
+            float factor = t.maxSpeed > 0f ? Mathf.Clamp01(1f - along / t.maxSpeed) : 1f;
+            push += t.downhill * factor;
+        }
+        return push;
+    }
+
+    public void RemoveTilt(object owner) => tilts.Remove(owner);
+
     void Awake()
     {
         if (instance != null && instance != this)
@@ -132,11 +188,14 @@ public class FieldForces : MonoBehaviour
 
             Vector3 p = rb.position;
             Vector2 slope = SlopeAt(p.x, p.z);
-            if (slope != Vector2.zero)
-                rb.AddForce(new Vector3(slope.x, 0f, slope.y) * g, ForceMode.Acceleration);
+            // A ball that does not roll well (Misshapen) gets a stronger pull,
+            // so it does not stay stuck. Augment tilts stay the same for all.
+            Vector2 push = slope * ball.fieldForceScale + TiltPush(new Vector2(p.x, p.z), new Vector2(rb.linearVelocity.x, rb.linearVelocity.z));
+            if (push != Vector2.zero)
+                rb.AddForce(new Vector3(push.x, 0f, push.y) * g, ForceMode.Acceleration);
 
             RollingResistance(rb);
-            Stall(ball, rb, slope);
+            Stall(ball, rb, slope, stallNudge * ball.fieldForceScale);
         }
     }
 
@@ -153,7 +212,7 @@ public class FieldForces : MonoBehaviour
         rb.AddForce(-v / speed * dv, ForceMode.VelocityChange);
     }
 
-    void Stall(BallBehaviour ball, Rigidbody rb, Vector2 slope)
+    void Stall(BallBehaviour ball, Rigidbody rb, Vector2 slope, float nudge)
     {
         Vector3 v = rb.linearVelocity;
         v.y = 0f;
@@ -178,7 +237,7 @@ public class FieldForces : MonoBehaviour
         Vector2 down = slope.normalized;
         Vector2 side = new Vector2(-down.y, down.x) * Random.Range(-0.3f, 0.3f);
         Vector2 dir = (down + side).normalized;
-        rb.AddForce(new Vector3(dir.x, 0f, dir.y) * stallNudge, ForceMode.VelocityChange);
+        rb.AddForce(new Vector3(dir.x, 0f, dir.y) * nudge, ForceMode.VelocityChange);
     }
 
     void CollectRodLines(IEnumerable<FoosballController> rods)
@@ -276,7 +335,7 @@ public class FieldForces : MonoBehaviour
         for (float x = bounds.min.x + inset + step / 2f; x < bounds.max.x - inset; x += step)
         for (float z = bounds.min.z + inset + step / 2f; z < bounds.max.z - inset; z += step)
         {
-            Vector2 s = SlopeAt(x, z);
+            Vector2 s = SlopeAt(x, z) + TiltPush(new Vector2(x, z), Vector2.zero); // a resting ball
             float k = s.magnitude / steepest;
             if (k < 0.02f) continue;
 

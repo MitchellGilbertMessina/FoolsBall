@@ -23,8 +23,20 @@ public abstract class AugmentDefinition : ScriptableObject
 
     public AugmentScope scope = AugmentScope.OneTeam;
 
+    [Tooltip("OneTeam augments only: may the roll pick both teams at once? Off: always one team.")]
+    public bool allowBothTeams = true;
+
+    [Tooltip("Shown by the augment projector of each affected player for a few seconds when this augment takes effect. A PNG with transparency works best. Empty: nothing is projected.")]
+    public Texture projectedImage;
+
     [Tooltip("When one of these is in play on an overlapping team, it ends and this one starts. An augment never runs twice on a team: while it is in play there, it cannot target that team again.")]
     public List<AugmentDefinition> incompatibleWith = new List<AugmentDefinition>();
+
+    [Tooltip("While one of these is in play on a team, this augment cannot start on that team (the other way round too: a listing on one of the two assets is enough). Unlike Incompatible With, nothing ends.")]
+    public List<AugmentDefinition> cannotRunWith = new List<AugmentDefinition>();
+
+    [Tooltip("How likely a goal picks this augment, compared with the others (1 = normal, 2.5 = two and a half times as likely, 0 = never).")]
+    [Min(0f)] public float weight = 1f;
 
     public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
 
