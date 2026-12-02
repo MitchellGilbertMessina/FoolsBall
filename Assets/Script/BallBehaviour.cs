@@ -22,6 +22,9 @@ public class BallBehaviour : MonoBehaviour
     [Tooltip("After the ball hits a rod or figure, its speed is multiplied by this. Below 1 makes the ball feel heavy (the rods ignore mass).")]
     public float hitSpeedScale = 1f;
 
+    [Tooltip("Multiplies the pitch landscape's pull and the stall nudge (FieldForces) on this ball. Above 1 for a ball that does not roll well (Misshapen), so it does not stay stuck.")]
+    public float fieldForceScale = 1f;
+
     [Header("Leaving the table")]
     [Tooltip("There is no floor under a goal, so a scored ball falls. It is removed when it is this far (metres) below where it scored.")]
     public float fallDepth = 0.3f;

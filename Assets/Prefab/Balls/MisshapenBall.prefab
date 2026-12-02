@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4922851298325014991, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: fieldForceScale
+      value: 2.5
+      objectReference: {fileID: 0}
     - target: {fileID: -9088503198463748604, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: pitch
       value: 0.95

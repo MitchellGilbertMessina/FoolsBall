@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// The pitch as a gentle, invisible landscape. Each physics step, every ball
-/// in play is pulled downhill with g × tan(slope), as on a real tilted table
-/// (the same pull for every ball type). The landscape is three shapes:
+/// in play is pulled downhill with g × tan(slope), as on a real tilted table,
+/// times the ball's fieldForceScale (1 for most types; higher for balls that
+/// do not roll well). The landscape is three shapes:
 ///
 ///  - Rod valleys: each rod line is a shallow trough, with a crest halfway to
 ///    the next rod. A ball can rest on a rod line (in reach of a figure) but
@@ -187,12 +188,14 @@ public class FieldForces : MonoBehaviour
 
             Vector3 p = rb.position;
             Vector2 slope = SlopeAt(p.x, p.z);
-            Vector2 push = slope + TiltPush(new Vector2(p.x, p.z), new Vector2(rb.linearVelocity.x, rb.linearVelocity.z));
+            // A ball that does not roll well (Misshapen) gets a stronger pull,
+            // so it does not stay stuck. Augment tilts stay the same for all.
+            Vector2 push = slope * ball.fieldForceScale + TiltPush(new Vector2(p.x, p.z), new Vector2(rb.linearVelocity.x, rb.linearVelocity.z));
             if (push != Vector2.zero)
                 rb.AddForce(new Vector3(push.x, 0f, push.y) * g, ForceMode.Acceleration);
 
             RollingResistance(rb);
-            Stall(ball, rb, slope);
+            Stall(ball, rb, slope, stallNudge * ball.fieldForceScale);
         }
     }
 
@@ -209,7 +212,7 @@ public class FieldForces : MonoBehaviour
         rb.AddForce(-v / speed * dv, ForceMode.VelocityChange);
     }
 
-    void Stall(BallBehaviour ball, Rigidbody rb, Vector2 slope)
+    void Stall(BallBehaviour ball, Rigidbody rb, Vector2 slope, float nudge)
     {
         Vector3 v = rb.linearVelocity;
         v.y = 0f;
@@ -234,7 +237,7 @@ public class FieldForces : MonoBehaviour
         Vector2 down = slope.normalized;
         Vector2 side = new Vector2(-down.y, down.x) * Random.Range(-0.3f, 0.3f);
         Vector2 dir = (down + side).normalized;
-        rb.AddForce(new Vector3(dir.x, 0f, dir.y) * stallNudge, ForceMode.VelocityChange);
+        rb.AddForce(new Vector3(dir.x, 0f, dir.y) * nudge, ForceMode.VelocityChange);
     }
 
     void CollectRodLines(IEnumerable<FoosballController> rods)
