@@ -11,22 +11,22 @@ PrefabInstance:
     - target: {fileID: 549666808779210823, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 6ab457bcb65e541b8a3eb93098c7e070, type: 2}
+      objectReference: {fileID: 2100000, guid: 2bc9da9d2236f47cdb174a329729d4ea, type: 2}
     - target: {fileID: 3765609782919687462, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_Name
       value: SmallBall
       objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.018
+      value: 0.59999996
       objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.018
+      value: 0.59999996
       objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.018
+      value: 0.59999996
       objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalPosition.x
@@ -68,6 +68,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6603745224234316228, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 1017553822719640688, guid: 6aaa26dc13b054f1ca18b46939981d4c, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

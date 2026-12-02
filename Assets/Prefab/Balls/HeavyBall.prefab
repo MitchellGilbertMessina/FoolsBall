@@ -11,7 +11,7 @@ PrefabInstance:
     - target: {fileID: 549666808779210823, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: cd836cf3a8fe749f38b1505310aec8bb, type: 2}
+      objectReference: {fileID: 2100000, guid: f8b130638d6a24c53a408852bbb4bf70, type: 2}
     - target: {fileID: 1222423972614757099, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_Material
       value: 
@@ -64,6 +64,10 @@ PrefabInstance:
       propertyPath: hitSpeedScale
       value: 0.48
       objectReference: {fileID: 0}
+    - target: {fileID: 6603745224234316228, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -6609275915847081254, guid: 321d815a482a743d4b26f876b3c5e14e, type: 3}
     - target: {fileID: 6721242955092397196, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_Mass
       value: 0.4
