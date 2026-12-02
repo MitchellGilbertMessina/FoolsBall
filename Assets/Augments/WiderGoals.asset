@@ -17,4 +17,6 @@ MonoBehaviour:
   scope: 0
   projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
   incompatibleWith: []
+  cannotRunWith:
+  - {fileID: 11400000, guid: 977bd6eef181e4faea9300a80a3d2f5c, type: 2}
   scale: 1.6

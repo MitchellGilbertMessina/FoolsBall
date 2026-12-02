@@ -18,7 +18,12 @@ using Random = UnityEngine.Random;
 /// activation in play, with no new entry.
 ///
 /// Conflict: the targets overlap, and one of the two augments lists the other
-/// in incompatibleWith.
+/// in incompatibleWith. The augment in play ends.
+///
+/// Block: one of the two lists the other in cannotRunWith. The new augment
+/// cannot target the teams that have the other one.
+///
+/// The pick is random, in proportion to each augment's weight.
 ///
 /// The manager also runs the motion for the augments (Glide) and remembers
 /// where objects started (Home), because augment assets cannot run
@@ -210,12 +215,12 @@ public class AugmentManager : MonoBehaviour
     bool Pick(FoosTeam scoringTeam, out AugmentDefinition def, out TeamMask targets)
     {
         var candidates = new List<AugmentDefinition>();
-        foreach (AugmentDefinition d in pool) if (d != null) candidates.Add(d);
+        foreach (AugmentDefinition d in pool) if (d != null && d.weight > 0f) candidates.Add(d);
 
-        // Random order: try each candidate once.
+        // Random order, by weight: try each candidate once.
         while (candidates.Count > 0)
         {
-            int i = Random.Range(0, candidates.Count);
+            int i = WeightedIndex(candidates);
             def = candidates[i];
             candidates.RemoveAt(i);
 
@@ -233,6 +238,21 @@ public class AugmentManager : MonoBehaviour
         def = null;
         targets = TeamMask.None;
         return false;
+    }
+
+    // An index with a chance in proportion to its weight (all weights are above 0).
+    static int WeightedIndex(List<AugmentDefinition> candidates)
+    {
+        float total = 0f;
+        foreach (AugmentDefinition d in candidates) total += d.weight;
+
+        float r = Random.value * total;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            r -= candidates[i].weight;
+            if (r < 0f) return i;
+        }
+        return candidates.Count - 1;
     }
 
     /// <summary>
@@ -282,6 +302,7 @@ public class AugmentManager : MonoBehaviour
     bool RollTargets(AugmentDefinition def, out TeamMask targets)
     {
         TeamMask free = def.CanReapply ? TeamMask.Both : TeamMask.Both & ~TeamsWith(def);
+        free &= ~TeamsBlocking(def);
 
         if (def.scope == AugmentScope.Table)
         {
@@ -311,6 +332,21 @@ public class AugmentManager : MonoBehaviour
         TeamMask teams = TeamMask.None;
         foreach (Activation a in active)
             if (SameAugment(a, def)) teams |= a.Targets;
+        return teams;
+    }
+
+    /// <summary>The teams where an augment in play forbids def (Cannot Run With, either way).</summary>
+    TeamMask TeamsBlocking(AugmentDefinition def)
+    {
+        TeamMask teams = TeamMask.None;
+        foreach (Activation a in active)
+        {
+            AugmentDefinition other = a.Definition;
+            if (other == null) continue;
+            if ((other.cannotRunWith != null && other.cannotRunWith.Contains(def)) ||
+                (def.cannotRunWith != null && def.cannotRunWith.Contains(other)))
+                teams |= a.Targets;
+        }
         return teams;
     }
 

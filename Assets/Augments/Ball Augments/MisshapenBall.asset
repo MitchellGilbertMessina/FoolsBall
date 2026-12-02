@@ -16,4 +16,5 @@ MonoBehaviour:
   description: MIsshapen Ball!
   scope: 1
   incompatibleWith: []
+  weight: 2.5
   ballPrefab: {fileID: 5602011909106966864, guid: fd7aa115d8b22492b8049830eedf5252, type: 3}

@@ -12,6 +12,8 @@ public class BallTypeAugment : AugmentDefinition
 {
     [Tooltip("A prefab variant of the ball (with BallBehaviour) that serves fire while this is in play.")]
     public GameObject ballPrefab;
+    [Tooltip("Optional. Each ball fired picks at random among Ball Prefab and these, for a type with several looks (Misshapen Ball: one prefab per shape).")]
+    public GameObject[] otherBallPrefabs;
 
     public BallTypeAugment() { scope = AugmentScope.Table; }
 
@@ -20,7 +22,7 @@ public class BallTypeAugment : AugmentDefinition
 
     public override Activation Begin(AugmentContext ctx, TeamMask targets)
     {
-        var run = new Run { match = ctx.Match, modifier = new ServeModifier { ballPrefab = ballPrefab } };
+        var run = new Run { match = ctx.Match, modifier = new ServeModifier { ballPrefab = ballPrefab, otherBallPrefabs = otherBallPrefabs } };
         run.match.AddServeModifier(run.modifier);
         return run;
     }

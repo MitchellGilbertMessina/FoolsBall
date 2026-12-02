@@ -12,6 +12,8 @@ public sealed class ServeModifier
 {
     [Tooltip("The ball to fire instead of the normal one (null = keep). The newest modifier that sets one wins.")]
     public GameObject ballPrefab;
+    [Tooltip("Optional. Each ball fired picks at random among Ball Prefab and these (Misshapen Ball: one prefab per shape).")]
+    public GameObject[] otherBallPrefabs;
     [Tooltip("Extra balls that cannot score, fired with the next serve.")]
     public int decoys;
     [Tooltip("Seconds before each decoy fades away by itself (0 = never).")]
@@ -22,6 +24,15 @@ public sealed class ServeModifier
     public bool oneShot;
     /// <summary>Called by a one-shot serve with the decoys it fired.</summary>
     public Action<List<BallBehaviour>> Served;
+
+    /// <summary>Ball Prefab, or one of Other Ball Prefabs, at random (empty slots are skipped).</summary>
+    public GameObject PickBall()
+    {
+        int count = otherBallPrefabs != null ? otherBallPrefabs.Length : 0;
+        int i = Random.Range(-1, count); // -1 = ballPrefab
+        GameObject pick = i < 0 ? ballPrefab : otherBallPrefabs[i];
+        return pick != null ? pick : ballPrefab;
+    }
 }
 
 /// <summary>
@@ -173,11 +184,14 @@ public class FoosballGameManager : MonoBehaviour
         }
 
         // The newest modifier with a ball type wins (Different Ball).
-        GameObject prefab = ballPrefab;
+        ServeModifier ballType = null;
         for (int i = serveModifiers.Count - 1; i >= 0; i--)
-            if (serveModifiers[i].ballPrefab != null) { prefab = serveModifiers[i].ballPrefab; break; }
+            if (serveModifiers[i].ballPrefab != null) { ballType = serveModifiers[i]; break; }
+        // Each ball picks again, so a decoy serve of a type with several
+        // prefabs (Misshapen Ball) mixes them.
+        GameObject NextPrefab() => ballType != null ? ballType.PickBall() : ballPrefab;
 
-        BallBehaviour real = Fire(prefab, spawn.position, direction, randomness);
+        BallBehaviour real = Fire(NextPrefab(), spawn.position, direction, randomness);
         Served?.Invoke(team);
 
         // One-shot modifiers (Decoy Multiball) are used up by this serve.
@@ -190,7 +204,7 @@ public class FoosballGameManager : MonoBehaviour
             var decoys = new List<BallBehaviour>();
             foreach (Vector3 offset in DecoySlots(m.decoys, BallSize(real), direction))
             {
-                BallBehaviour d = Fire(prefab, spawn.position + offset, direction, decoySpread);
+                BallBehaviour d = Fire(NextPrefab(), spawn.position + offset, direction, decoySpread);
                 if (d == null) continue;
                 d.canScore = false;
                 d.Tint(m.decoyTint * d.decoyTint); // the augment's tint, then this ball type's own
