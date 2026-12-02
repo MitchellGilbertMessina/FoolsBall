@@ -11,6 +11,8 @@ public sealed class FigureModifier
     public int countDelta;
     [Tooltip("Multiplies the width of each figure along the rod.")]
     public float widthScale = 1f;
+    [Tooltip("Multiplies the thickness of each figure (toward the goals).")]
+    public float thicknessScale = 1f;
 }
 
 /// <summary>
@@ -39,7 +41,7 @@ public sealed class FigureModifier
 [DefaultExecutionOrder(-10)] // before FoosballController reads slideRange
 public class RodFigures : MonoBehaviour
 {
-    [Tooltip("Distance (m) from the table's centre line to the side walls' inner faces. The figure spacing comes from this: each of n figures covers 2 × this / n.")]
+    [Tooltip("Distance (m) from the table's centre line to the side walls' inner faces. The figure spacing comes from this: each of n figures covers 2 × this / n. Measured from the 'Field' object when the game starts; this value is used only when the scene has no Field.")]
     public float wallHalfWidth = 0.25f;
     [Tooltip("Smallest space (m) between two figures, used only when figures are too wide for the even spacing.")]
     public float minGap = 0.01f;
@@ -54,6 +56,7 @@ public class RodFigures : MonoBehaviour
         public Transform t;
         public float pos;          // metres along the rod, from the rod's origin
         public int widthAxis;      // the figure's local axis that runs along the rod
+        public int thicknessAxis;  // the figure's local axis that points toward the goals
         public Vector3 baseScale;
         public bool original;
         public bool leaving;       // merging into a neighbour, then hidden or destroyed
@@ -71,6 +74,7 @@ public class RodFigures : MonoBehaviour
     float baseCenter;
     int baseCount;
     float widthScale = 1f, targetWidthScale = 1f;
+    float thicknessScale = 1f, targetThicknessScale = 1f;
 
     public FoosballController Rod => rod;
 
@@ -86,6 +90,8 @@ public class RodFigures : MonoBehaviour
         if (metresPerLocalY <= 0f) metresPerLocalY = 1f;
 
         Vector3 axis = transform.up;
+        float pitchWidth = Pitch.WidthAlong(axis);
+        if (pitchWidth > 0f) wallHalfWidth = pitchWidth / 2f;
         if (pole == null) pole = transform.Find("Pole");
         foreach (Transform child in transform)
         {
@@ -95,6 +101,7 @@ public class RodFigures : MonoBehaviour
                 t = child,
                 pos = child.localPosition.y * metresPerLocalY,
                 widthAxis = AxisAlongRod(child, axis),
+                thicknessAxis = AxisAlongRod(child, transform.forward), // toward the goals at rest
                 baseScale = child.localScale,
                 original = true,
             });
@@ -186,16 +193,18 @@ public class RodFigures : MonoBehaviour
     // Fixed order: count, then width, then spacing.
     void ComputeTargets()
     {
-        float scale = 1f;
+        float scale = 1f, thick = 1f;
         int delta = 0;
         foreach (FigureModifier m in modifiers)
         {
             delta += m.countDelta;
             scale *= m.widthScale;
+            thick *= m.thicknessScale;
         }
 
         int count = Mathf.Clamp(baseCount + delta, 1, maxFigures);
         targetWidthScale = Mathf.Max(0.01f, scale);
+        targetThicknessScale = Mathf.Max(0.01f, thick);
 
         // Even coverage: n figures, each with a slice of 2 × wallHalfWidth / n.
         // Pushed to one side, the gaps between figures then equal the gap to
@@ -263,6 +272,7 @@ public class RodFigures : MonoBehaviour
         {
             t = copy,
             widthAxis = template.widthAxis,
+            thicknessAxis = template.thicknessAxis,
             baseScale = template.baseScale,
             original = false,
         };
@@ -291,6 +301,7 @@ public class RodFigures : MonoBehaviour
     {
         float step = speed * Time.fixedDeltaTime;
         widthScale = Mathf.MoveTowards(widthScale, targetWidthScale, step);
+        thicknessScale = Mathf.MoveTowards(thicknessScale, targetThicknessScale, step);
 
         // Figures and targets, both in order along the rod, matched by index:
         // equal speeds and ordered targets keep the order, so figures never cross.
@@ -335,6 +346,7 @@ public class RodFigures : MonoBehaviour
 
         Vector3 s = f.baseScale;
         s[f.widthAxis] *= widthScale;
+        if (f.thicknessAxis != f.widthAxis) s[f.thicknessAxis] *= thicknessScale;
         f.t.localScale = s;
     }
 

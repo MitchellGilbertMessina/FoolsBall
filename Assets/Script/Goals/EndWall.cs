@@ -37,7 +37,7 @@ public class EndWall : MonoBehaviour
     public FoosTeam team = FoosTeam.Blue;
 
     [Header("Size (metres)")]
-    [Tooltip("Inner width of the wall, side wall to side wall.")]
+    [Tooltip("Inner width of the wall, side wall to side wall. Measured from the 'Field' object when the game starts; this value is used only when the scene has no Field.")]
     public float span = 0.5f;
     public float thickness = 0.1f;
     public float height = 0.13f;
@@ -59,8 +59,26 @@ public class EndWall : MonoBehaviour
     public GameObject segmentPrefab;
     [Tooltip("Unit cube, centred pivot, with a trigger BoxCollider and a GoalTrigger.")]
     public GoalTrigger goalMouthPrefab;
-    [Tooltip("Optional. Pivot at its base. Placed at each edge of each goal.")]
+    [Tooltip("Optional. Pivot at its base. Placed at each edge of each goal. Leave it empty when you use a goal frame (the frame ends have posts).")]
     public GameObject postPrefab;
+
+    [Header("Goal frame (optional, visual only)")]
+    [Tooltip("The tile of crossbar and net (Goal_Middle). It is repeated across each opening and stretched a little, so it fills the opening exactly.")]
+    public GameObject goalMiddlePrefab;
+    [Tooltip("One end of the goal, with its post (Goal_CornerL). The wall finds from the model which side it belongs to.")]
+    public GameObject goalCornerLeftPrefab;
+    [Tooltip("The other end of the goal (Goal_CornerR).")]
+    public GameObject goalCornerRightPrefab;
+    [Tooltip("Moves the goal frames out of the field (metres). At 0 the front posts' centre is on the wall's inner face.")]
+    public float goalFrameDepth = 0f;
+
+    [Header("Hole under the goal (optional, visual only)")]
+    [Tooltip("Material for the pit under each goal mouth. Empty: no pit. An unlit black material gives a plain dark hole. A material that uses vertex colours (URP Particles/Unlit) fades the walls from Hole Rim Color to black.")]
+    public Material holeMaterial;
+    [Tooltip("How deep (m) the pit looks. A falling ball disappears through its bottom.")]
+    public float holeDepth = 0.1f;
+    [Tooltip("Colour at the top of the pit's walls. The bottom is black. Only a vertex-colour material shows it.")]
+    public Color holeRimColor = new Color(0.12f, 0.12f, 0.12f);
 
     // An opening is its two edges. Each edge glides straight to its target,
     // so it never overshoots, and two edges that start in order stay in order
@@ -89,6 +107,17 @@ public class EndWall : MonoBehaviour
     readonly List<Transform> segments = new List<Transform>();
     readonly List<GoalTrigger> mouths = new List<GoalTrigger>();
     readonly List<Transform> posts = new List<Transform>();
+
+    // The goal frame: the pieces as measured from their models, and the
+    // placed copies (each copy sits in a holder that turns and stretches it).
+    FramePiece frameMiddle, frameLeft, frameRight;
+    readonly List<Transform> frameMiddles = new List<Transform>();
+    readonly List<Transform> frameLefts = new List<Transform>();
+    readonly List<Transform> frameRights = new List<Transform>();
+
+    // The pits under the openings, and their shared unit mesh.
+    readonly List<Transform> holes = new List<Transform>();
+    Mesh holeMesh;
 
     // Thinner than this, a segment is not shown (for example the middle block
     // in the first step of a split).
@@ -129,6 +158,20 @@ public class EndWall : MonoBehaviour
             return;
         }
 
+        float pitchWidth = Pitch.WidthAlong(transform.right);
+        if (pitchWidth > 0f) span = pitchWidth;
+
+        // The Field must end at this wall's inner face. Further out, it is a
+        // floor under the goal: scored balls cannot fall, and it covers the pit.
+        if (Pitch.TryGetBounds(out Bounds field))
+        {
+            float reach = Vector3.Dot(field.center - transform.position, transform.forward)
+                        + Pitch.WidthAlong(transform.forward) / 2f;
+            if (reach > 0.005f)
+                Debug.LogWarning($"{name}: the 'Field' reaches {reach * 100f:0.#} cm past this wall's inner face, under the goal. Scored balls cannot fall through. Make the Field end at the end walls.", this);
+        }
+
+        MeasureFrame();
         ComputeTargets();
         current.Clear();
         current.AddRange(target);
@@ -270,7 +313,7 @@ public class EndWall : MonoBehaviour
     void Rebuild()
     {
         // Openings are kept in order (left to right), so no sort is needed.
-        int seg = 0, post = 0;
+        int seg = 0, post = 0, middle = 0;
         float x = -span / 2f;
 
         for (int i = 0; i < current.Count; i++)
@@ -283,12 +326,18 @@ public class EndWall : MonoBehaviour
                 PlacePost(post++, o.left);
                 PlacePost(post++, o.right);
             }
+            PlaceFrame(i, o, ref middle);
+            if (holeMaterial != null) PlaceHole(i, o);
             x = o.right;
         }
         PlaceSegment(seg++, x, span / 2f);
 
         HideFrom(segments, seg);
         HideFrom(posts, post);
+        HideFrom(frameMiddles, middle);
+        HideFrom(frameLefts, current.Count);
+        HideFrom(frameRights, current.Count);
+        HideFrom(holes, current.Count);
         for (int i = current.Count; i < mouths.Count; i++) mouths[i].gameObject.SetActive(false);
     }
 
@@ -333,6 +382,205 @@ public class EndWall : MonoBehaviour
         if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
         p.localPosition = new Vector3(x, 0f, thickness / 2f);
         p.localRotation = Quaternion.identity;
+    }
+
+    // ---------------- GOAL FRAME ----------------
+
+    // A frame piece as measured from its model. `turn` points its net out of
+    // the field (local +Z). minX and maxX are its extent along the wall after
+    // the turn, at stretch 1. The ends have their pivot on the joint with the
+    // middle tiles; the middle tile spans [minX, maxX].
+    struct FramePiece
+    {
+        public GameObject prefab;
+        public Quaternion turn;
+        public float minX, maxX;
+        public bool Valid => prefab != null;
+        public float Width => maxX - minX;
+        public float Center => (minX + maxX) / 2f;
+    }
+
+    void MeasureFrame()
+    {
+        TryMeasure(goalMiddlePrefab, out frameMiddle);
+        if (frameMiddle.Valid && frameMiddle.Width < MinBuiltWidth)
+        {
+            Debug.LogWarning($"{name}: the Goal Middle Prefab has no width along the wall, so it is not used.", this);
+            frameMiddle = default;
+        }
+
+        // Each end goes on the side its geometry is on. The FBX import can
+        // turn or mirror a model's axes, so the slot names are only a hint.
+        TryMeasure(goalCornerLeftPrefab, out FramePiece a);
+        TryMeasure(goalCornerRightPrefab, out FramePiece b);
+        bool swap = (a.Valid && a.Center > 0f) || (b.Valid && b.Center < 0f);
+        frameLeft = swap ? b : a;
+        frameRight = swap ? a : b;
+        if ((frameLeft.Valid && frameLeft.Center > 0f) || (frameRight.Valid && frameRight.Center < 0f))
+            Debug.LogWarning($"{name}: both goal corner prefabs reach out to the same side. Use one left and one right corner.", this);
+    }
+
+    static bool TryMeasure(GameObject prefab, out FramePiece piece)
+    {
+        piece = default;
+        if (prefab == null) return false;
+
+        // The space of the holder the piece is put in. The copy keeps the
+        // prefab's own local position, rotation and scale there.
+        Transform root = prefab.transform;
+        Matrix4x4 holderFromRoot = Matrix4x4.TRS(root.localPosition, root.localRotation, root.localScale);
+
+        Bounds b = default;
+        bool any = false;
+        foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            Matrix4x4 m = holderFromRoot * root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            Bounds mb = mf.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = mb.center + Vector3.Scale(mb.extents,
+                    new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                Vector3 p = m.MultiplyPoint3x4(corner);
+                if (any) b.Encapsulate(p);
+                else { b = new Bounds(p, Vector3.zero); any = true; }
+            }
+        }
+        if (!any)
+        {
+            Debug.LogWarning($"EndWall: goal frame prefab '{prefab.name}' has no mesh, so it is not used.");
+            return false;
+        }
+
+        // The net goes back from the mouth. If it points into the field, turn
+        // the piece round (this also swaps its left and right).
+        bool turn = b.center.z < 0f;
+        piece.prefab = prefab;
+        piece.turn = turn ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+        piece.minX = turn ? -b.max.x : b.min.x;
+        piece.maxX = turn ? -b.min.x : b.max.x;
+        return true;
+    }
+
+    // One end on each edge of the opening, and middle tiles between them. The
+    // number of tiles is the width over the tile width, rounded, and each tile
+    // stretches a little so the tiles fill the opening exactly.
+    void PlaceFrame(int index, Opening o, ref int middle)
+    {
+        if (frameLeft.Valid) PlacePiece(TakeFrame(frameLefts, index, frameLeft, "Goal End L"), frameLeft, o.left, 1f);
+        if (frameRight.Valid) PlacePiece(TakeFrame(frameRights, index, frameRight, "Goal End R"), frameRight, o.right, 1f);
+
+        if (!frameMiddle.Valid || o.Width <= MinBuiltWidth) return;
+        float tile = frameMiddle.Width;
+        int count = Mathf.Max(1, Mathf.RoundToInt(o.Width / tile));
+        float stretch = o.Width / (count * tile);
+        for (int j = 0; j < count; j++)
+        {
+            float x = o.left + (j * tile - frameMiddle.minX) * stretch;
+            PlacePiece(TakeFrame(frameMiddles, middle++, frameMiddle, "Goal Middle"), frameMiddle, x, stretch);
+        }
+    }
+
+    // The holder at `index` in the pool, made when needed, and shown.
+    Transform TakeFrame(List<Transform> pool, int index, FramePiece piece, string label)
+    {
+        while (pool.Count <= index)
+        {
+            Transform holder = new GameObject(label).transform;
+            holder.SetParent(transform, false);
+            Instantiate(piece.prefab, holder, false);
+            pool.Add(holder);
+        }
+
+        Transform t = pool[index];
+        if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
+        return t;
+    }
+
+    // The turn is 0 or 180 degrees about Y, so a stretch of the holder's X
+    // stays along the wall.
+    void PlacePiece(Transform holder, FramePiece piece, float x, float stretch)
+    {
+        holder.localPosition = new Vector3(x, 0f, goalFrameDepth);
+        holder.localRotation = piece.turn;
+        holder.localScale = new Vector3(stretch, 1f, 1f);
+    }
+
+    // ---------------- HOLE ----------------
+
+    // A pit under the opening: from the floor down holeDepth, across the
+    // opening, and through the wall's thickness (where there is no floor).
+    // No collider, so the ball still falls through.
+    void PlaceHole(int index, Opening o)
+    {
+        while (holes.Count <= index)
+        {
+            var go = new GameObject("Goal Hole");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = HoleMesh();
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = holeMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            holes.Add(go.transform);
+        }
+
+        Transform h = holes[index];
+        if (!h.gameObject.activeSelf) h.gameObject.SetActive(true);
+        h.localPosition = new Vector3(o.Center, 0f, 0f);
+        h.localRotation = Quaternion.identity;
+        h.localScale = new Vector3(Mathf.Max(o.Width, MinBuiltWidth), Mathf.Max(holeDepth, MinBuiltWidth), thickness);
+    }
+
+    // An open-top unit box, x [-0.5, 0.5], y [-1, 0], z [0, 1], seen from
+    // inside: four walls and a floor. Vertex colours run from holeRimColor at
+    // the top to black at the bottom; UV v runs from 1 at the top to 0.
+    Mesh HoleMesh()
+    {
+        if (holeMesh != null) return holeMesh;
+
+        var verts = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var colors = new List<Color>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            int i = verts.Count;
+            foreach (Vector3 p in new[] { a, b, c, d })
+            {
+                verts.Add(p);
+                normals.Add(normal);
+                colors.Add(Color.Lerp(Color.black, holeRimColor, p.y + 1f)); // y 0 = rim, y -1 = bottom
+                uvs.Add(new Vector2(p.x + 0.5f + p.z, p.y + 1f));
+            }
+            // Unity draws the side that the triangle's cross product points to.
+            bool flip = Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f;
+            if (flip) tris.AddRange(new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
+            else tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+        }
+
+        const float L = -0.5f, R = 0.5f, T = 0f, B = -1f, N = 0f, F = 1f;
+        Quad(new Vector3(L, B, N), new Vector3(R, B, N), new Vector3(R, B, F), new Vector3(L, B, F), Vector3.up);    // floor
+        Quad(new Vector3(L, T, F), new Vector3(R, T, F), new Vector3(R, B, F), new Vector3(L, B, F), Vector3.back);  // far wall
+        Quad(new Vector3(L, T, N), new Vector3(R, T, N), new Vector3(R, B, N), new Vector3(L, B, N), Vector3.forward); // near wall
+        Quad(new Vector3(L, T, N), new Vector3(L, T, F), new Vector3(L, B, F), new Vector3(L, B, N), Vector3.right); // left wall
+        Quad(new Vector3(R, T, N), new Vector3(R, T, F), new Vector3(R, B, F), new Vector3(R, B, N), Vector3.left);  // right wall
+
+        holeMesh = new Mesh { name = "Goal Hole" };
+        holeMesh.SetVertices(verts);
+        holeMesh.SetNormals(normals);
+        holeMesh.SetColors(colors);
+        holeMesh.SetUVs(0, uvs);
+        holeMesh.SetTriangles(tris, 0);
+        holeMesh.RecalculateBounds();
+        return holeMesh;
+    }
+
+    void OnDestroy()
+    {
+        if (holeMesh != null) Destroy(holeMesh);
     }
 
     static void HideFrom(List<Transform> pool, int first)
