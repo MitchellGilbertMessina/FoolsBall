@@ -15,5 +15,6 @@ MonoBehaviour:
   displayName: 
   description: Lose a Player on a rod!
   scope: 0
+  projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
   incompatibleWith: []
   delta: -1

@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Referee!
   description: '!!!!'
   scope: 1
+  projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
   incompatibleWith: []
   prefab: {fileID: 7629936436875482513, guid: c7d54593b6b574885b6503919f98e97a, type: 3}
   speed: 1.5

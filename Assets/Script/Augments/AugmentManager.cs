@@ -307,14 +307,13 @@ public class AugmentManager : MonoBehaviour
         owner != null && owner.incompatibleWith != null && owner.incompatibleWith.Contains(other);
 
     /// <summary>
-    /// Acts as if a random team scored: every ball fades, as after a real goal,
-    /// then an augment starts. The score does not change.
+    /// Acts as if a random team scored: an augment starts, and the balls play
+    /// on, as after a real goal. The score does not change.
     /// </summary>
     [ContextMenu("Debug Goal")]
     public void DebugGoal()
     {
         if (!Application.isPlaying) return;
-        if (match != null) match.DiscardBalls();
         OnGoal(Random.value < 0.5f ? FoosTeam.Red : FoosTeam.Blue);
     }
 

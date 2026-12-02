@@ -774,7 +774,6 @@ MonoBehaviour:
   serveSpeed: 1
   randomness: 0.3
   fallLimitY: -0.5
-  fadeTableOnGoal: 1
   maxServes: 10
   decoyLineHalfLength: 0.35
   decoyGap: 0.01
@@ -2480,6 +2479,69 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!1 &1520285059
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1520285061}
+  - component: {fileID: 1520285060}
+  m_Layer: 0
+  m_Name: Effects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1520285060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1520285059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36ea102093cbe4535a25540da613f220, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoalConfetti
+  match: {fileID: 230589833}
+  material: {fileID: 2100000, guid: cfe3da0904b76429e93a431860e6fefa, type: 2}
+  count: 250
+  speed: {x: 1, y: 2.5}
+  spreadAngle: 35
+  upward: 0.6
+  size: {x: 0.006, y: 0.014}
+  lifetime: 3.5
+  gravity: 0.35
+  drag: 1.5
+  flutter: 0.4
+  bounce: 0.25
+  collidesWith:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  redA: {r: 1, g: 0.25, b: 0.25, a: 1}
+  redB: {r: 1, g: 0.82, b: 0.3, a: 1}
+  blueA: {r: 0.25, g: 0.55, b: 1, a: 1}
+  blueB: {r: 0.95, g: 0.95, b: 1, a: 1}
+--- !u!4 &1520285061
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1520285059}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.02614, y: 0.2296, z: 0.11118}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1520377986 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4524738928141605657, guid: aff75baf49ddd42da891f0cfd163c923, type: 3}
@@ -3557,6 +3619,7 @@ SceneRoots:
   - {fileID: 230589834}
   - {fileID: 8364322279065531803}
   - {fileID: 575669734}
+  - {fileID: 1520285061}
   - {fileID: 538904096}
   - {fileID: 1538258860}
   - {fileID: 832575519}

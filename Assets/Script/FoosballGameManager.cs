@@ -14,8 +14,10 @@ public sealed class ServeModifier
     public GameObject ballPrefab;
     [Tooltip("Extra balls that cannot score, fired with the next serve.")]
     public int decoys;
-    [Tooltip("The real ball's look in a decoy serve (null = keep).")]
-    public Material realBallMaterial;
+    [Tooltip("Seconds before each decoy fades away by itself (0 = never).")]
+    public float decoyLifetime;
+    [Tooltip("Multiplies each decoy's colour, so decoys look slightly darker than the real ball (white = no change).")]
+    public Color decoyTint = Color.white;
     [Tooltip("Used up by the next serve.")]
     public bool oneShot;
     /// <summary>Called by a one-shot serve with the decoys it fired.</summary>
@@ -59,9 +61,6 @@ public class FoosballGameManager : MonoBehaviour
     [Tooltip("A ball below this world height has left the table. It is removed.")]
     public float fallLimitY = -0.5f;
 
-    [Header("Goals")]
-    [Tooltip("On a goal, every other ball on the table fades away too. Off: only the scoring ball falls; the others play on.")]
-    public bool fadeTableOnGoal = true;
 
     [Header("Serve limit and decoys")]
     [Tooltip("At most this many real balls on the table, as on a real table. Decoys do not count.")]
@@ -105,6 +104,12 @@ public class FoosballGameManager : MonoBehaviour
 
     /// <summary>A goal counted for this team. Not raised by a reset (ScoreChanged is).</summary>
     public event Action<FoosTeam> TeamScored;
+
+    /// <summary>
+    /// A goal counted: (scoring team, where the ball went in). For effects
+    /// such as GoalConfetti. Raised just before TeamScored.
+    /// </summary>
+    public event Action<FoosTeam, Vector3> GoalScoredAt;
 
     /// <summary>ResetMatch() has removed the balls and set the score to 0 : 0.</summary>
     public event Action MatchReset;
@@ -181,12 +186,6 @@ public class FoosballGameManager : MonoBehaviour
             if (!m.oneShot) continue;
             serveModifiers.Remove(m);
 
-            if (m.realBallMaterial != null && real != null)
-            {
-                Renderer r = real.GetComponentInChildren<Renderer>();
-                if (r != null) r.sharedMaterial = m.realBallMaterial;
-            }
-
             // All decoys leave in one go, from a grid around the real ball.
             var decoys = new List<BallBehaviour>();
             foreach (Vector3 offset in DecoySlots(m.decoys, BallSize(real), direction))
@@ -194,6 +193,8 @@ public class FoosballGameManager : MonoBehaviour
                 BallBehaviour d = Fire(prefab, spawn.position + offset, direction, decoySpread);
                 if (d == null) continue;
                 d.canScore = false;
+                d.Tint(m.decoyTint);
+                if (m.decoyLifetime > 0f) d.FadeAfter(m.decoyLifetime);
                 decoys.Add(d);
             }
             m.Served?.Invoke(decoys);
@@ -267,32 +268,24 @@ public class FoosballGameManager : MonoBehaviour
             ball.OnGoal();
         }
 
-        // Optionally the whole table fades with the goal. This runs before
-        // TeamScored, so augments start on an empty table.
-        if (fadeTableOnGoal) DiscardBalls(ball);
+        // Only the scoring ball leaves; every other ball plays on.
 
         int t = (int)scoringTeam;
         scores[t]++;
         ScoreChanged?.Invoke(scoringTeam, scores[t]);
 
         Debug.Log($"Goal for {scoringTeam} → Red {scores[0]} : {scores[1]} Blue");
+        Vector3 where = ball != null ? ball.transform.position : GoalPoint(scoringTeam.Opponent());
+        try { GoalScoredAt?.Invoke(scoringTeam, where); }
+        catch (Exception e) { Debug.LogError($"A GoalScoredAt listener failed.\n{e}", this); }
         TeamScored?.Invoke(scoringTeam);
     }
 
-    /// <summary>
-    /// Every ball in play (real or decoy), except one, leaves play and fades
-    /// away. Used by a goal, and by the debug goal (Enter), so both look the same.
-    /// </summary>
-    public void DiscardBalls(BallBehaviour except = null)
+    // The middle of the goal this team defends (when no ball says where).
+    static Vector3 GoalPoint(FoosTeam defending)
     {
-        // Backwards by index, as in ClearBalls. Discard does not change the
-        // list today, but this stays safe if it ever does.
-        var balls = BallBehaviour.Active;
-        for (int i = balls.Count - 1; i >= 0; i--)
-        {
-            BallBehaviour b = balls[i];
-            if (b != null && b != except) b.Discard();
-        }
+        EndWall wall = EndWall.For(defending);
+        return wall != null ? wall.transform.position : Vector3.zero;
     }
 
     // ---------------- RESET ----------------

@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Streakers!
   description: '!!!'
   scope: 1
+  projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
   incompatibleWith: []
   prefab: {fileID: 8048234950214430340, guid: e5215cc5daa23484aaec6fe9cb798a48, type: 3}
   count: 20
