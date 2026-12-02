@@ -16,8 +16,10 @@ MonoBehaviour:
   description: '!!!'
   scope: 1
   allowBothTeams: 1
-  projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
   duration: 30
   period: 4
   hiddenFraction: 0.3

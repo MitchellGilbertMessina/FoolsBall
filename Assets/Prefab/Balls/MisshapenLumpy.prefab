@@ -60,6 +60,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 498814107221192870, guid: 5084bdd320fd94efb8c49a4f84b44481, type: 3}
+    - target: {fileID: 8656864602823121522, guid: fd7aa115d8b22492b8049830eedf5252, type: 3}
+      propertyPath: pitch
+      value: 0.95
+      objectReference: {fileID: 0}
     - target: {fileID: 9105351626665118769, guid: fd7aa115d8b22492b8049830eedf5252, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

@@ -25,11 +25,11 @@ public class MouseRodSource : RodInputSource
 
     [Header("Spin (scroll)")]
     [Tooltip("Spin speed added per unit of scroll (degrees/second). One wheel notch ≈ 1 unit.")]
-    public float scrollImpulse = 400f;
+    public float scrollImpulse = 250f;
     [Tooltip("How quickly spin coasts to a stop. Higher = stops sooner, lower = more flywheel.")]
     public float spinDamping = 7f;
     [Tooltip("Cap on spin speed (degrees/second).")]
-    public float maxSpinSpeed = 2000f;
+    public float maxSpinSpeed = 1200f;
     [Tooltip("Flip if scrolling up spins the wrong way (e.g. macOS natural scrolling).")]
     public bool invertScroll = false;
 

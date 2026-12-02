@@ -94,9 +94,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MouseRodSource
   slideSensitivity: 0.004
   invertSlide: 0
-  scrollImpulse: 400
+  scrollImpulse: 250
   spinDamping: 7
-  maxSpinSpeed: 2000
+  maxSpinSpeed: 1200
   invertScroll: 0
   rotationSensitivity: 0
   leftTeam: 1

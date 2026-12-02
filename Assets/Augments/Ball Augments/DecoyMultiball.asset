@@ -18,3 +18,4 @@ MonoBehaviour:
   incompatibleWith: []
   decoys: 19
   realBallMaterial: {fileID: 2100000, guid: 844be90cb4b2040d991314372776a2e2, type: 2}
+  decoyTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}

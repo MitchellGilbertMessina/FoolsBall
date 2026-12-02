@@ -775,6 +775,7 @@ MonoBehaviour:
   minOpeningWidth: 0.08
   minSegmentWidth: 0.03
   splitGap: 0.04
+  splitWidthScale: 0.6666667
   speed: 0.5
   segmentPrefab: {fileID: 8937639164207660137, guid: b8f527e83db3f4252b09140de1740d21, type: 3}
   goalMouthPrefab: {fileID: 1029257361358894169, guid: 74f313602ec1e4a378644592d1c8c8fb, type: 3}
@@ -2204,7 +2205,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.212, z: -0.001}
-  m_LocalScale: {x: 1, y: 0.04, z: 1}
+  m_LocalScale: {x: 1.1519, y: 0.04, z: 1.3504}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -3669,6 +3670,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1520285061}
   - component: {fileID: 1520285060}
+  - component: {fileID: 1520285062}
   m_Layer: 0
   m_Name: Effects
   m_TagString: Untagged
@@ -3722,6 +3724,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1520285062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1520285059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 333ed0a87c0e4babac4d029f0c7b4780, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoalSound
+  match: {fileID: 230589833}
+  clips:
+  - {fileID: 8300000, guid: fca3052c737a469ebf3d7eec9ad6906d, type: 3}
+  volume: 0.7
+  volumeVariation: 0.15
+  pitchRange: {x: 0.8, y: 1.2}
+  minPitchStep: 0.06
 --- !u!1001 &1520468253
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4064,6 +4085,7 @@ MonoBehaviour:
   minOpeningWidth: 0.08
   minSegmentWidth: 0.03
   splitGap: 0.04
+  splitWidthScale: 0.6666667
   speed: 0.5
   segmentPrefab: {fileID: 8937639164207660137, guid: b8f527e83db3f4252b09140de1740d21, type: 3}
   goalMouthPrefab: {fileID: 28455467026651409, guid: fe7a18b97c6ba43f588f6d880b9b78c5, type: 3}

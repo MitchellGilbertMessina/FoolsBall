@@ -11,7 +11,7 @@ public sealed class GoalModifier
     public float offset;
     [Tooltip("Multiplies the goal's width.")]
     public float widthScale = 1f;
-    [Tooltip("The goal becomes two goals of the full width.")]
+    [Tooltip("The goal becomes two goals, each EndWall.splitWidthScale of the full width.")]
     public bool split;
 }
 
@@ -51,6 +51,8 @@ public class EndWall : MonoBehaviour
     public float minSegmentWidth = 0.03f;
     [Tooltip("Width of the wall block between the two halves of a split goal.")]
     public float splitGap = 0.04f;
+    [Tooltip("Width of each half of a split goal, as a fraction of the goal's width before the split.")]
+    public float splitWidthScale = 2f / 3f;
     [Tooltip("Metres per second for goal centres and edges.")]
     public float speed = 0.5f;
 
@@ -262,10 +264,10 @@ public class EndWall : MonoBehaviour
             return;
         }
 
-        // Two goals of the full width with a block between them. When the pair
-        // does not fit, both halves shrink by the same amount.
+        // Two goals, each splitWidthScale of the width, with a block between
+        // them. When the pair does not fit, both halves shrink by the same amount.
         float gap = Mathf.Max(splitGap, minSegmentWidth);
-        width = Mathf.Min(width, (maxTotal - gap) / 2f);
+        width = Mathf.Min(width * splitWidthScale, (maxTotal - gap) / 2f);
         float total = 2f * width + gap;
         center = ClampCenter(center, total);
         float apart = (width + gap) / 2f;

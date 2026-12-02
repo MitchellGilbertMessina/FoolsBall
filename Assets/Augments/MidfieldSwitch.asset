@@ -15,8 +15,11 @@ MonoBehaviour:
   displayName: 
   description: Midfield rods are switched!
   scope: 1
-  projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
+  allowBothTeams: 1
+  projectedImage: {fileID: 0}
   incompatibleWith: []
+  cannotRunWith: []
+  weight: 1
   height: 0.15
   extraHeight: 0.15
   duration: 0.8

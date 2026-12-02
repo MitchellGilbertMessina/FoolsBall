@@ -19,7 +19,7 @@ MonoBehaviour:
   projectedImage: {fileID: 0}
   incompatibleWith: []
   cannotRunWith: []
-  weight: 2.5
+  weight: 1
   ballPrefab: {fileID: 5602011909106966864, guid: fd7aa115d8b22492b8049830eedf5252, type: 3}
   otherBallPrefabs:
   - {fileID: 6015756573047277786, guid: 762519ba7f8854ec384afd6f08a877e2, type: 3}
