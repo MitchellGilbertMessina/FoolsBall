@@ -54,6 +54,32 @@ The profile reads indices 0–9, so each line must have at least 10 values.
 Before this change, the game accepted lines with 5–12 values. If the firmware
 sends values 10 and 11, record what they mean here.
 
+### Single goalie controller (one rod, no button)
+
+One line per update: `pos,hall,homed,angle,speed,spin`, for example
+`-112,1,0,-18088,0,535`.
+
+| Index | Field | What it really does (measured 2026-12-03) | Used by the game |
+| --- | --- | --- | --- |
+| 0 | pos | slide count in mm, **relative**: it starts wherever the controller powered up (one log ran from about -116 to +68) | slide, through a travel window |
+| 1 | hall | 1 at **either** end of the travel (a magnet at each end) | End Sensor: which end is decided by `pos` |
+| 2 | homed | stays 0: the firmware cannot tell the two ends apart | not used (Homed Index -1) |
+| 3 | angle | rotation in tenths of a degree, counting past 360 | rotation, Rotation Scale -0.1 (the sign turns it the right way for this rod) |
+| 4 | speed | slide speed in mm/s | no |
+| 5 | spin | rotation speed in degrees/s | no |
+
+Profile mapping (rod 1, `PlayerBlue Goalie`): Rotation Index 3, Rotation Scale
+-0.1, Slide Index 0, End Sensor Index 1, Travel 184 (mm between the two
+sensor points), Homed Index -1, Button and Limit indices -1. The game keeps a
+184 mm window: centred on the first reading, moved along when `pos` passes an
+edge, snapped to an end each time `hall` rises (low `pos` in the window = the
+low end). The controller has no button: its team serves and starts with the
+keyboard (Q red, P blue), and the mouse drives the other rods.
+
+A hardware fix would let the firmware home by itself: magnets of opposite
+polarity at the two ends with an analog (linear) Hall sensor, or a second
+sensor. Then `homed` becomes useful and the profile can use Homed Index 2.
+
 ## Commands
 
 A line that is exactly one of these words is a command, not data.

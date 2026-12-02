@@ -13,21 +13,14 @@ MonoBehaviour:
   m_Name: JamTwoRods
   m_EditorClassIdentifier: Assembly-CSharp::RodHardwareProfile
   rods:
-  - rodId: 0
-    rotationIndex: 0
-    slideIndex: 1
-    buttonIndex: 4
-    limitAIndex: 6
-    limitBIndex: 7
-    slideMin: 94.6
-    slideMax: 990
-    invertLimitMapping: 0
   - rodId: 1
-    rotationIndex: 2
-    slideIndex: 3
-    buttonIndex: 5
-    limitAIndex: 8
-    limitBIndex: 9
-    slideMin: -671
-    slideMax: -17
-    invertLimitMapping: 0
+    rotationIndex: 3
+    slideIndex: 0
+    buttonIndex: -1
+    limitAIndex: -1
+    limitBIndex: -1
+    homedIndex: 2
+    rotationScale: -0.1
+    slideMin: 0
+    slideMax: 220
+    invertLimitMapping: 1

@@ -28,6 +28,14 @@ public class RodHardwareProfile : ScriptableObject
         public int buttonIndex = -1;
         public int limitAIndex = -1;
         public int limitBIndex = -1;
+        [Tooltip("While the value at this index is not 1, the slide reading is not trusted and the rod stays centred (for example a 'homed' flag). -1 = always trusted.")]
+        public int homedIndex = -1;
+        [Tooltip("One sensor that reads 1 at EITHER end of the travel (for example a Hall sensor with a magnet at each end). Used with Travel: the slide value tells which end it is. -1 = none.")]
+        public int endSensorIndex = -1;
+
+        [Header("Units")]
+        [Tooltip("Multiplies the rotation value to get degrees (0.1 when the controller sends tenths of a degree).")]
+        public float rotationScale = 1f;
 
         [Header("Slide calibration (raw units)")]
         [Tooltip("Start values. Limit switches recalibrate a runtime copy; this asset does not change.")]
@@ -36,7 +44,13 @@ public class RodHardwareProfile : ScriptableObject
         [Tooltip("If true, limit A = slideMax and limit B = slideMin")]
         public bool invertLimitMapping;
 
-        public int[] Indices => new[] { rotationIndex, slideIndex, buttonIndex, limitAIndex, limitBIndex };
+        [Header("Relative slide (a travel window)")]
+        [Tooltip("For a slide value that counts from wherever the controller powered up: the distance (raw units) between the two ends. The game keeps a window this wide, centred on the first reading, moved along when the value passes an edge, and snapped to an end each time the End Sensor fires. 0 = use Slide Min/Max as fixed values.")]
+        public float travel;
+        [Tooltip("Flips the slide direction.")]
+        public bool invertSlide;
+
+        public int[] Indices => new[] { rotationIndex, slideIndex, buttonIndex, limitAIndex, limitBIndex, homedIndex, endSensorIndex };
     }
 
     [Tooltip("Defaults match the two-rod jam build.")]

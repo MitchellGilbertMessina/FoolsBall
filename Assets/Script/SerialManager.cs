@@ -17,6 +17,12 @@ public class SerialManager : MonoBehaviour
     [Header("Debug")]
     [Tooltip("Log every line received from the Arduino (very noisy)")]
     public bool logRawLines = false;
+    [Tooltip("Log at most one raw line per this many seconds (0 = every line, which floods the Console).")]
+    public float logInterval = 0.25f;
+
+    // The serial thread cannot read Unity's clock, so it keeps its own.
+    readonly System.Diagnostics.Stopwatch logClock = System.Diagnostics.Stopwatch.StartNew();
+    double lastLogSeconds = -1.0;
 
     private SerialPort serial;
     private Thread serialThread;
@@ -224,7 +230,15 @@ public class SerialManager : MonoBehaviour
     void ParseLine(string line)
     {
         if (string.IsNullOrEmpty(line)) return;
-        if (logRawLines) Debug.Log("RX: " + line);
+        if (logRawLines)
+        {
+            double now = logClock.Elapsed.TotalSeconds;
+            if (logInterval <= 0f || now - lastLogSeconds >= logInterval)
+            {
+                lastLogSeconds = now;
+                Debug.Log("RX: " + line);
+            }
+        }
 
         line = line.Trim();
 

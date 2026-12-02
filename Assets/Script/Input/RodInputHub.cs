@@ -25,6 +25,9 @@ public class RodInputHub : MonoBehaviour
     public SerialRodSource serialSource;
     public MouseRodSource mouseSource;
 
+    [Tooltip("When the Arduino is the active source, the mouse/keyboard still drives every rod the Arduino's hardware profile does not map (for example one physical goalie, three mouse rods).")]
+    public bool mouseFillsUnmappedRods = true;
+
     [Header("HUD")]
     [Tooltip("On-screen input info. H toggles it in play. Release builds start with it hidden.")]
     public bool showHud = true;
@@ -49,6 +52,7 @@ public class RodInputHub : MonoBehaviour
 
     // ---------------- STATE ----------------
     RodInputSource active;
+    RodInputSource fallback; // drives the rods the active source does not map
     readonly bool[] teamButton = new bool[2];
     readonly bool[] teamButtonPrev = new bool[2];
     GUIStyle hudStyle;
@@ -116,6 +120,16 @@ public class RodInputHub : MonoBehaviour
             if (active != null) active.SetActive(true);
         }
 
+        // The mouse fills in the rods the Arduino does not map, and keeps
+        // updating for them (a source only updates while it is active).
+        RodInputSource nextFallback = mouseFillsUnmappedRods && active != mouseSource ? mouseSource : null;
+        if (nextFallback != fallback)
+        {
+            if (fallback != null && fallback != active) fallback.SetActive(false);
+            fallback = nextFallback;
+            if (fallback != null) fallback.SetActive(true);
+        }
+
         // Team buttons: any rod on a team pressing its button counts for that team.
         for (int t = 0; t < teamButton.Length; t++)
         {
@@ -125,13 +139,13 @@ public class RodInputHub : MonoBehaviour
 
         foreach (var rod in rods)
         {
-            if (active != null && active.TryGetRod(rod.rodId, out RodState s) && s.button)
+            if (TryGetEffective(rod.rodId, out RodState s) && s.button)
                 teamButton[(int)rod.team] = true;
         }
 
-        // Mouse/keyboard: Q and P are the red and blue buttons, so two players
-        // can be simulated at one keyboard (start window, restart hold).
-        if (active == mouseSource && kb != null)
+        // Keyboard: Q and P are the red and blue buttons, so two players can be
+        // simulated at one keyboard, also next to a controller with no button.
+        if (kb != null)
         {
             if (kb.qKey.isPressed) teamButton[(int)FoosTeam.Red] = true;
             if (kb.pKey.isPressed) teamButton[(int)FoosTeam.Blue] = true;
@@ -155,9 +169,17 @@ public class RodInputHub : MonoBehaviour
     public static RodState GetRod(int rodId)
     {
         var hub = Instance;
-        if (hub != null && hub.active != null && hub.active.TryGetRod(rodId, out RodState s))
-            return s;
+        if (hub != null && hub.TryGetEffective(rodId, out RodState s)) return s;
         return RodState.Neutral;
+    }
+
+    // The active source if it maps this rod, else the fallback (mouse).
+    bool TryGetEffective(int rodId, out RodState state)
+    {
+        if (active != null && active.TryGetRod(rodId, out state)) return true;
+        if (fallback != null && fallback.TryGetRod(rodId, out state)) return true;
+        state = RodState.Neutral;
+        return false;
     }
 
     /// <summary>True on the frame any rod of this team first presses its button.</summary>
@@ -196,7 +218,7 @@ public class RodInputHub : MonoBehaviour
         string activeName = active != null ? active.DisplayName : "none";
         sb.Append($"<b>Input:</b> {activeName}   <color=#aaaaaa>[{mode} · F1]</color>");
 
-        if (active == mouseSource && mouseSource != null)
+        if (mouseSource != null && (active == mouseSource || fallback == mouseSource))
         {
             int selected = mouseSource.SelectedRodId;
             sb.Append("\n");

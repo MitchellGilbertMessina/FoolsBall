@@ -588,6 +588,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ball
       objectReference: {fileID: 0}
+    - target: {fileID: 3765609782919687462, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.469
@@ -5976,6 +5980,10 @@ PrefabInstance:
     - target: {fileID: 773520372908805775, guid: cb6d79bf4269940daa326c86907257dc, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2609666462407477029, guid: cb6d79bf4269940daa326c86907257dc, type: 3}
+      propertyPath: logRawLines
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4824900396435248114, guid: cb6d79bf4269940daa326c86907257dc, type: 3}
       propertyPath: m_Name
