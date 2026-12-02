@@ -15,6 +15,7 @@ public class BallGhost : MonoBehaviour
 
     Renderer[] renderers;
     Material[][] originals;
+    UnityEngine.Rendering.ShadowCastingMode[] originalShadows;
     Material[][] copies;
     string[][] colourProps;
     Color[][] startColours;
@@ -23,6 +24,7 @@ public class BallGhost : MonoBehaviour
     void Awake()
     {
         renderers = GetComponentsInChildren<Renderer>();
+        originalShadows = new UnityEngine.Rendering.ShadowCastingMode[renderers.Length];
         originals = new Material[renderers.Length][];
         copies = new Material[renderers.Length][];
         colourProps = new string[renderers.Length][];
@@ -47,6 +49,10 @@ public class BallGhost : MonoBehaviour
                 copies[i][k] = m;
             }
             renderers[i].sharedMaterials = copies[i];
+
+            // No shadow while ghosted: it would give the hidden ball away.
+            originalShadows[i] = renderers[i].shadowCastingMode;
+            renderers[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 
@@ -74,7 +80,11 @@ public class BallGhost : MonoBehaviour
     {
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] != null) renderers[i].sharedMaterials = originals[i];
+            if (renderers[i] != null)
+            {
+                renderers[i].sharedMaterials = originals[i];
+                renderers[i].shadowCastingMode = originalShadows[i];
+            }
             foreach (Material m in copies[i]) if (m != null) Destroy(m);
         }
     }

@@ -19,6 +19,6 @@ MonoBehaviour:
   projectedImage: {fileID: 2800000, guid: d5ef708f6e5b94e4ea7476468dcfaaff, type: 3}
   incompatibleWith: []
   duration: 30
-  period: 2
+  period: 4
   hiddenFraction: 0.3
   includeDecoys: 1

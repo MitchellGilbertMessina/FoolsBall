@@ -1904,7 +1904,7 @@ MonoBehaviour:
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0.25}
   m_Size: {x: 0.4, y: 0.4, z: 0.5}
-  m_FadeFactor: 0.95
+  m_FadeFactor: 0.3
   version: 1
   m_DecalLayerMask: 1
 --- !u!4 &1157525501
@@ -1935,8 +1935,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AugmentProjector
   team: 1
-  showSeconds: 6
-  fadeSeconds: 0.3
+  showSeconds: 4
+  fadeSeconds: 0.4
   textureProperty: Base_Map
   augments: {fileID: 575669733}
 --- !u!1001 &1158335099
@@ -2416,7 +2416,7 @@ MonoBehaviour:
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0.25}
   m_Size: {x: 0.4, y: 0.4, z: 0.5}
-  m_FadeFactor: 0.95
+  m_FadeFactor: 0.45
   version: 1
   m_DecalLayerMask: 1
 --- !u!4 &1482283947
@@ -2447,8 +2447,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AugmentProjector
   team: 0
-  showSeconds: 6
-  fadeSeconds: 0.3
+  showSeconds: 4
+  fadeSeconds: 0.4
   textureProperty: Base_Map
   augments: {fileID: 575669733}
 --- !u!1 &1513337458

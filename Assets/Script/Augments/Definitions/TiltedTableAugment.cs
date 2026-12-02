@@ -2,14 +2,20 @@ using UnityEngine;
 
 /// <summary>
 /// Tilted Table: the pitch tips toward the target team's goal, so loose balls
-/// drift at their goalie. It only ever affects one team (Allow Both Teams is
-/// off by default). The tilt adds to the field landscape (FieldForces).
+/// flow toward their goalie and gather there. It never rolls a loose ball
+/// into the goal: loose balls only reach Drift Speed, and behind the target's
+/// goalie rod line a lip pushes back. Shots are not affected. One team only
+/// (Allow Both Teams is off by default). It adds to the field landscape.
 /// </summary>
 [CreateAssetMenu(fileName = "TiltedTable", menuName = "FoolsBall/Augments/Tilted Table")]
 public class TiltedTableAugment : AugmentDefinition
 {
-    [Tooltip("Tilt (degrees) toward the target team's goal. 1.5 is the steepest rod valley; 2 makes balls drift clearly.")]
-    [Range(0f, 10f)] public float angle = 2f;
+    [Tooltip("Tilt (degrees) toward the target team's goal. Steeper than the rod valleys (1.5) makes balls flow over the rod lines.")]
+    [Range(0f, 10f)] public float angle = 2.5f;
+    [Tooltip("Loose balls roll toward the goal at up to this speed (m/s); the push fades out at it. Shots are not affected.")]
+    public float driftSpeed = 0.3f;
+    [Tooltip("Behind the target's goalie rod line the push turns round, this many times as strong, so a drifting ball stops in front of the goal (in the goalie's reach) while a real shot goes through.")]
+    public float lip = 1f;
 
     public TiltedTableAugment() { allowBothTeams = false; }
 
@@ -20,7 +26,18 @@ public class TiltedTableAugment : AugmentDefinition
     {
         FoosTeam team = targets.Includes(FoosTeam.Red) ? FoosTeam.Red : FoosTeam.Blue;
         var run = new Run { field = FieldForces.Instance };
-        run.field.SetTilt(run, TowardGoal(team) * Mathf.Tan(angle * Mathf.Deg2Rad));
+
+        // The tilt stops at the target's goalie rod line; behind it the lip
+        // pushes back, so loose balls gather at the goalie, not in the goal.
+        Vector2? stop = null;
+        var goalies = ctx.Rods(team.Mask(), FoosRow.Back);
+        if (goalies.Count > 0)
+        {
+            Vector3 g = goalies[0].transform.position;
+            stop = new Vector2(g.x, g.z);
+        }
+
+        run.field.SetTilt(run, TowardGoal(team) * Mathf.Tan(angle * Mathf.Deg2Rad), driftSpeed, stop, lip);
         return run;
     }
 

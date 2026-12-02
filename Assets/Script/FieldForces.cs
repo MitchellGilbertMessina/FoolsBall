@@ -83,16 +83,53 @@ public class FieldForces : MonoBehaviour
 
     // Extra tilts added by augments (Tilted Table): a downhill vector (x, z)
     // whose length is tan(angle), on the whole field or one half of it.
-    struct Tilt { public Vector2 downhill; public int half; }
+    struct Tilt { public Vector2 downhill; public float maxSpeed; public Vector2 stopPoint; public bool hasStop; public float lip; }
     readonly Dictionary<object, Tilt> tilts = new Dictionary<object, Tilt>();
 
     /// <summary>
-    /// Adds (or replaces) a tilt of the whole field, or of one half: half = +1
-    /// for z > 0 only, -1 for z < 0 only, 0 for everywhere. downhill is the
-    /// world (x, z) direction a ball rolls; its length is tan(angle).
+    /// Adds (or replaces) a tilt. downhill is the world (x, z) direction a
+    /// ball is pushed; its length is tan(angle).
+    ///  - maxSpeed: the tilt only creeps a ball: its push fades to zero as the
+    ///    ball's speed downhill reaches maxSpeed, so a ball never builds up
+    ///    enough speed to coast over a rod valley (fast shots get no push).
+    ///  - stopPoint: when set, the tilt stops at the line through this (x, z)
+    ///    point across the downhill direction (for example a goalie's rod
+    ///    line).
+    ///  - lip: past that line the push turns round, lip times as strong, like
+    ///    the table rising in front of the goal: a drifting ball stops there,
+    ///    a real shot goes through. 0 = no push past the line.
     /// </summary>
-    public void SetTilt(object owner, Vector2 downhill, int half = 0) =>
-        tilts[owner] = new Tilt { downhill = downhill, half = half };
+    public void SetTilt(object owner, Vector2 downhill, float maxSpeed, Vector2? stopPoint = null, float lip = 0f) =>
+        tilts[owner] = new Tilt
+        {
+            downhill = downhill,
+            maxSpeed = maxSpeed,
+            stopPoint = stopPoint ?? Vector2.zero,
+            hasStop = stopPoint.HasValue,
+            lip = lip,
+        };
+
+    // The tilts' push on one ball (acceleration / g): creeping only, and
+    // only before each tilt's stop line.
+    Vector2 TiltPush(Vector2 position, Vector2 velocity)
+    {
+        Vector2 push = Vector2.zero;
+        foreach (Tilt t in tilts.Values)
+        {
+            float tan = t.downhill.magnitude;
+            if (tan < 1e-6f) continue;
+            Vector2 dir = t.downhill / tan;
+            if (t.hasStop && Vector2.Dot(position - t.stopPoint, dir) >= 0f)
+            {
+                push -= t.downhill * t.lip; // past the line: the lip pushes back
+                continue;
+            }
+            float along = Vector2.Dot(velocity, dir);
+            float factor = t.maxSpeed > 0f ? Mathf.Clamp01(1f - along / t.maxSpeed) : 1f;
+            push += t.downhill * factor;
+        }
+        return push;
+    }
 
     public void RemoveTilt(object owner) => tilts.Remove(owner);
 
@@ -150,8 +187,9 @@ public class FieldForces : MonoBehaviour
 
             Vector3 p = rb.position;
             Vector2 slope = SlopeAt(p.x, p.z);
-            if (slope != Vector2.zero)
-                rb.AddForce(new Vector3(slope.x, 0f, slope.y) * g, ForceMode.Acceleration);
+            Vector2 push = slope + TiltPush(new Vector2(p.x, p.z), new Vector2(rb.linearVelocity.x, rb.linearVelocity.z));
+            if (push != Vector2.zero)
+                rb.AddForce(new Vector3(push.x, 0f, push.y) * g, ForceMode.Acceleration);
 
             RollingResistance(rb);
             Stall(ball, rb, slope);
@@ -254,11 +292,6 @@ public class FieldForces : MonoBehaviour
             }
         }
 
-        // ---- tilts (augments) ----
-        foreach (Tilt t in tilts.Values)
-            if (t.half == 0 || (t.half > 0 ? z > bounds.center.z : z < bounds.center.z))
-                s += t.downhill;
-
         // ---- side ramps (along x) ----
         float dLow = x - minX, dHigh = maxX - x;
         if (sideBand > 0f)
@@ -299,7 +332,7 @@ public class FieldForces : MonoBehaviour
         for (float x = bounds.min.x + inset + step / 2f; x < bounds.max.x - inset; x += step)
         for (float z = bounds.min.z + inset + step / 2f; z < bounds.max.z - inset; z += step)
         {
-            Vector2 s = SlopeAt(x, z);
+            Vector2 s = SlopeAt(x, z) + TiltPush(new Vector2(x, z), Vector2.zero); // a resting ball
             float k = s.magnitude / steepest;
             if (k < 0.02f) continue;
 

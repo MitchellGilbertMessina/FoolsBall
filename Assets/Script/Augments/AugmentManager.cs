@@ -47,6 +47,26 @@ public class AugmentManager : MonoBehaviour
     readonly List<Activation> active = new List<Activation>();
     AugmentContext ctx;
 
+    /// <summary>
+    /// One line per augment in play, for the debug overlay: "Name → Red".
+    /// </summary>
+    public string DebugSummary()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append($"<b>Augments</b> {active.Count}/{maxActive}");
+        if (active.Count == 0) sb.Append("\n   <color=#aaaaaa>none</color>");
+        foreach (Activation a in active)
+        {
+            string name = a.Definition != null ? a.Definition.Name : a.GetType().Name;
+            string who = a.Definition != null && a.Definition.scope == AugmentScope.Table ? "table"
+                       : a.Targets == TeamMask.Both ? "both"
+                       : a.Targets == TeamMask.Red ? "<color=#ff6b6b>Red</color>"
+                       : a.Targets == TeamMask.Blue ? "<color=#6bb7ff>Blue</color>" : a.Targets.ToString();
+            sb.Append($"\n   {name}  →  {who}");
+        }
+        return sb.ToString();
+    }
+
     /// <summary>The augments in play, oldest first.</summary>
     public IReadOnlyList<Activation> Active => active;
 

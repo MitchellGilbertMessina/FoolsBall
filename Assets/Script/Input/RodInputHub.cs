@@ -56,6 +56,7 @@ public class RodInputHub : MonoBehaviour
     readonly bool[] teamButton = new bool[2];
     readonly bool[] teamButtonPrev = new bool[2];
     GUIStyle hudStyle;
+    AugmentManager augments; // for the augment list in the overlay
 
     public RodInputSource ActiveSource => active;
 
@@ -269,6 +270,10 @@ public class RodInputHub : MonoBehaviour
             if (!mouseSource.CursorCaptured)
                 sb.Append("\n<color=#ffd166>Click the game view to grab the rod</color>");
         }
+
+        // The augments in play (debug).
+        if (augments == null) augments = FindAnyObjectByType<AugmentManager>();
+        if (augments != null) sb.Append("\n\n").Append(augments.DebugSummary());
 
         var content = new GUIContent(sb.ToString());
         Vector2 size = hudStyle.CalcSize(content);
