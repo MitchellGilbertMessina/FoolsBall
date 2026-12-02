@@ -17,6 +17,18 @@ PrefabInstance:
       value: BigBall
       objectReference: {fileID: 0}
     - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.055
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.055
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.055
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266357558888063406, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}

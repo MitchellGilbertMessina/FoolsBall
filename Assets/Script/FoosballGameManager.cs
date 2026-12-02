@@ -248,11 +248,9 @@ public class FoosballGameManager : MonoBehaviour
             ball.OnGoal();
         }
 
-        // The whole table fades with the goal: every other ball (real or
-        // decoy) leaves play. This runs before TeamScored, so augments start
-        // on an empty table. Discard does not change the Active list.
-        foreach (BallBehaviour other in BallBehaviour.Active)
-            if (other != null && other != ball) other.Discard();
+        // The whole table fades with the goal. This runs before TeamScored,
+        // so augments start on an empty table.
+        DiscardBalls(ball);
 
         int t = (int)scoringTeam;
         scores[t]++;
@@ -260,6 +258,22 @@ public class FoosballGameManager : MonoBehaviour
 
         Debug.Log($"Goal for {scoringTeam} → Red {scores[0]} : {scores[1]} Blue");
         TeamScored?.Invoke(scoringTeam);
+    }
+
+    /// <summary>
+    /// Every ball in play (real or decoy), except one, leaves play and fades
+    /// away. Used by a goal, and by the debug goal (Enter), so both look the same.
+    /// </summary>
+    public void DiscardBalls(BallBehaviour except = null)
+    {
+        // Backwards by index, as in ClearBalls. Discard does not change the
+        // list today, but this stays safe if it ever does.
+        var balls = BallBehaviour.Active;
+        for (int i = balls.Count - 1; i >= 0; i--)
+        {
+            BallBehaviour b = balls[i];
+            if (b != null && b != except) b.Discard();
+        }
     }
 
     // ---------------- RESET ----------------
