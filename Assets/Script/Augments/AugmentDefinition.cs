@@ -84,8 +84,8 @@ public sealed class AugmentContext
         return result;
     }
 
-    /// <summary>The goal end of this team, or null when the scene has none.</summary>
-    public GoalEnd GoalEnd(FoosTeam team) => global::GoalEnd.For(team);
+    /// <summary>The end wall this team defends, or null when the scene has none.</summary>
+    public EndWall EndWall(FoosTeam team) => global::EndWall.For(team);
 
     /// <summary>Moves t to target over time. One glide per Transform, across all augments.</summary>
     public void Glide(Transform t, Vector3 target, float speed, bool local) =>

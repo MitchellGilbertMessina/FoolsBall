@@ -9,48 +9,51 @@ public class BallBehaviour : MonoBehaviour
     static readonly List<BallBehaviour> active = new List<BallBehaviour>();
     public static IReadOnlyList<BallBehaviour> Active => active;
 
-    [Tooltip("Seconds the ball takes to shrink away after a goal.")]
-    public float vanishTime = 0.4f;
+    [Header("After a goal")]
+    [Tooltip("There is no floor under a goal, so a scored ball falls. It is removed when it is this far (metres) below where it scored.")]
+    public float fallDepth = 0.3f;
+    [Tooltip("Seconds before a scored ball is removed anyway (for example when it lands on something).")]
+    public float maxFallTime = 2f;
+
+    [Tooltip("Fastest speed (m/s) at which physics pushes the ball out of an overlap, for example when a goal wall grows into it. Unity's default is 10.")]
+    public float maxPushOutSpeed = 1f;
 
     public Rigidbody Body { get; private set; }
 
     /// <summary>False after the ball has scored.</summary>
     public bool InPlay { get; private set; } = true;
 
-    void Awake() => Body = GetComponent<Rigidbody>();
+    void Awake()
+    {
+        Body = GetComponent<Rigidbody>();
+        if (Body != null) Body.maxDepenetrationVelocity = maxPushOutSpeed;
+    }
     void OnEnable() => active.Add(this);
     void OnDisable() => active.Remove(this);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => active.Clear();
 
+    /// <summary>
+    /// Called once when the ball scores. The ball keeps its physics: it goes
+    /// on into the goal pocket and falls through the gap under the goal (the
+    /// field ends at the wall line). InPlay is false from now on, so it cannot
+    /// score again, and FieldForces and the fallen-ball check ignore it.
+    /// </summary>
     public void OnGoal()
     {
         if (!InPlay) return;
         InPlay = false;
-        StartCoroutine(Vanish());
+        StartCoroutine(FallAway());
     }
 
-    // Shrinks the ball, then destroys it. A colour fade does not work here:
-    // Ball.mat is opaque, so URP ignores alpha and the ball only went black.
-    IEnumerator Vanish()
+    IEnumerator FallAway()
     {
-        if (Body != null)
-        {
-            Body.linearVelocity = Vector3.zero;
-            Body.angularVelocity = Vector3.zero;
-            Body.isKinematic = true;
-        }
+        float removeBelow = transform.position.y - fallDepth;
+        float removeAt = Time.time + maxFallTime;
 
-        if (TryGetComponent(out Collider col))
-            col.enabled = false;
-
-        Vector3 startScale = transform.localScale;
-        for (float t = 0f; t < vanishTime; t += Time.deltaTime)
-        {
-            transform.localScale = Vector3.Lerp(startScale, Vector3.zero, t / vanishTime);
+        while (transform.position.y > removeBelow && Time.time < removeAt)
             yield return null;
-        }
 
         Destroy(gameObject);
     }

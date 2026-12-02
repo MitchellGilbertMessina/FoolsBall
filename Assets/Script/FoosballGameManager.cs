@@ -173,17 +173,20 @@ public class FoosballGameManager : MonoBehaviour
         }
     }
 
-    /// <summary>Each team must defend exactly one goal, or goals score for the wrong team.</summary>
+    /// <summary>
+    /// Each team must defend exactly one end wall, or goals score for the wrong
+    /// team. (An end wall can have two goals, when it is split.)
+    /// </summary>
     void CheckGoals()
     {
         var count = new int[2];
-        foreach (GoalTrigger goal in FindObjectsByType<GoalTrigger>(FindObjectsSortMode.None))
-            count[(int)goal.defendingTeam]++;
+        foreach (EndWall wall in FindObjectsByType<EndWall>(FindObjectsSortMode.None))
+            if (wall.enabled) count[(int)wall.team]++;
 
         for (int t = 0; t < count.Length; t++)
         {
             if (count[t] != 1)
-                Debug.LogError($"Found {count[t]} goals defended by {(FoosTeam)t}. Expected 1. Check 'Defending Team' on each GoalTrigger.");
+                Debug.LogError($"Found {count[t]} end walls defended by {(FoosTeam)t}. Expected 1. Check 'Team' on each EndWall.");
         }
     }
 }

@@ -1,102 +1,80 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Moves the target team's goal to the Bottom or Top slot of its end wall.
-/// The wall piece in that slot slides into the middle. On both teams, the red
-/// goal takes the mirror slot of the blue goal.
+/// Moves the target team's goal to a random place along its end wall.
+/// On both teams, both goals get the same local offset. The red end is turned
+/// 180°, so this is a mirror layout (point symmetry).
 ///
-/// It can apply again: a team that already has it gets its goal moved to the
-/// other slot (Top ↔ Bottom). The wall in the middle slides home, and the
-/// wall in the new slot slides to the middle.
-///
-/// Needs a GoalEnd (with both wall pieces) on each target goal.
+/// It can apply again: a team that already has it gets its goal moved to a
+/// new place, at least minShift from where it is now.
 /// </summary>
 [CreateAssetMenu(fileName = "MoveGoalposts", menuName = "FoolsBall/Augments/Move Goalposts")]
-public class MoveGoalpostsAugment : AugmentDefinition
+public class MoveGoalpostsAugment : EndWallAugment
 {
-    [Tooltip("Metres per second.")]
-    public float speed = 6f;
-
-    enum Slot { Bottom, Top }
+    [Tooltip("A new place is at least this far (metres) from the current one.")]
+    public float minShift = 0.1f;
 
     public override bool CanReapply => true;
 
-    public override bool CanStart(AugmentContext ctx, TeamMask targets)
-    {
-        foreach (FoosTeam team in new[] { FoosTeam.Red, FoosTeam.Blue })
-        {
-            if (!targets.Includes(team)) continue;
-            GoalEnd end = ctx.GoalEnd(team);
-            if (end == null || !end.Valid) return false;
-        }
-        return true;
-    }
-
     public override Activation Begin(AugmentContext ctx, TeamMask targets)
     {
-        Slot blueSlot = Random.value < 0.5f ? Slot.Bottom : Slot.Top;
-        bool both = targets == TeamMask.Both;
-        var run = new Run { ctx = ctx, speed = speed };
-
-        foreach (FoosTeam team in new[] { FoosTeam.Red, FoosTeam.Blue })
+        // One offset for all targets, inside the narrowest range.
+        Vector2 range = new Vector2(float.MinValue, float.MaxValue);
+        foreach (FoosTeam team in Teams)
         {
             if (!targets.Includes(team)) continue;
-            GoalEnd end = ctx.GoalEnd(team);
-
-            // One team only: it uses the slot as rolled. Both: red mirrors blue.
-            Slot slot = both && team == FoosTeam.Red ? Other(blueSlot) : blueSlot;
-            run.MoveTo(end, slot);
+            Vector2 r = ctx.EndWall(team).OffsetRange();
+            range = new Vector2(Mathf.Max(range.x, r.x), Mathf.Min(range.y, r.y));
         }
+        if (range.x > range.y) range = Vector2.zero;
 
+        float offset = Roll(range, 0f, minShift);
+        var run = new Run { minShift = minShift };
+        Apply(ctx, targets, _ => new GoalModifier { offset = offset }, run);
         return run;
     }
 
-    static Slot Other(Slot slot) => slot == Slot.Top ? Slot.Bottom : Slot.Top;
-
-    static Vector3 WithX(Vector3 v, float x) { v.x = x; return v; }
-
-    class Run : Activation
+    /// <summary>
+    /// A random value in range, at least minShift from current. When no such
+    /// value exists, the end of the range furthest from current.
+    /// </summary>
+    static float Roll(Vector2 range, float current, float minShift)
     {
-        public AugmentContext ctx;
-        public float speed;
-        // The slot each moved goal is in. A goal at home has no entry.
-        readonly Dictionary<GoalEnd, Slot> slots = new Dictionary<GoalEnd, Slot>();
+        // Measure from where the goal really is: the wall clamps the offset
+        // into the range (for example after Wider Goals starts).
+        current = Mathf.Clamp(current, range.x, range.y);
+        minShift = Mathf.Max(0f, minShift);
 
-        /// <summary>
-        /// Moves the goal to the slot. The wall in that slot goes to the
-        /// middle; the wall that was in the middle (if any) goes home.
-        /// </summary>
-        public void MoveTo(GoalEnd end, Slot slot)
-        {
-            if (slots.TryGetValue(end, out Slot old) && old != slot)
-                ctx.Glide(Wall(end, old), Home(end, old), speed, local: false);
+        // Both parts stay inside the range, so the result does too.
+        float below = Mathf.Max(0f, (current - minShift) - range.x);
+        float above = Mathf.Max(0f, range.y - (current + minShift));
 
-            Vector3 slotHome = Home(end, slot);
-            ctx.Glide(end.Goal, WithX(end.GoalHome, slotHome.x), speed, local: false);
-            ctx.Glide(Wall(end, slot), WithX(slotHome, end.GoalHome.x), speed, local: false);
-            slots[end] = slot;
-        }
+        if (below + above <= 0f)
+            return Mathf.Abs(range.x - current) > Mathf.Abs(range.y - current) ? range.x : range.y;
+
+        float r = Random.Range(0f, below + above);
+        return r < below ? range.x + r : current + minShift + (r - below);
+    }
+
+    class Run : EndWallRun
+    {
+        public float minShift;
 
         public override void Reapply(FoosTeam team)
         {
-            GoalEnd end = ctx.GoalEnd(team);
-            if (end == null || !slots.TryGetValue(end, out Slot current)) return;
-            MoveTo(end, Other(current));
-        }
-
-        public override void End()
-        {
-            foreach (GoalEnd end in slots.Keys)
+            foreach (var pair in Modifiers)
             {
-                if (end == null) continue;
-                ctx.Glide(end.Goal, end.GoalHome, speed, local: false);
-                ctx.Glide(end.wallTop, end.WallTopHome, speed, local: false);
-                ctx.Glide(end.wallBottom, end.WallBottomHome, speed, local: false);
+                EndWall wall = pair.Key;
+                if (wall == null || wall.team != team) continue;
+
+                GoalModifier m = pair.Value;
+                // The range is for the goal's offset as a whole (width before
+                // any split). This modifier is the only one that moves the
+                // goal, so it is the same range.
+                m.offset = Roll(wall.OffsetRange(), m.offset, minShift);
+                wall.Refresh();
+                return;
             }
         }
-
-        static Transform Wall(GoalEnd end, Slot slot) => slot == Slot.Top ? end.wallTop : end.wallBottom;
-        static Vector3 Home(GoalEnd end, Slot slot) => slot == Slot.Top ? end.WallTopHome : end.WallBottomHome;
     }
 }
