@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: SplitGoal
   m_EditorClassIdentifier: Assembly-CSharp::SplitGoalAugment
   displayName: 
-  description: 
+  description: Split the goals in two!
   scope: 0
   incompatibleWith: []

@@ -50,6 +50,12 @@ public class AugmentManager : MonoBehaviour
     /// <summary>The augments in play, oldest first.</summary>
     public IReadOnlyList<Activation> Active => active;
 
+    /// <summary>
+    /// An augment started (false) or was applied again to one team (true).
+    /// For display only (AugmentAnnouncer); the change has already happened.
+    /// </summary>
+    public event Action<Activation, bool> Announced;
+
     // ---------------- LIFECYCLE ----------------
 
     void Awake() => ctx = new AugmentContext(this);
@@ -127,6 +133,7 @@ public class AugmentManager : MonoBehaviour
         activation.Targets = targets;
         active.Add(activation);
         Debug.Log($"Augment: {def.Name} on {targets} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
+        Announce(activation, false);
     }
 
     /// <summary>
@@ -183,8 +190,16 @@ public class AugmentManager : MonoBehaviour
             active.RemoveAt(i);
             active.Add(a);
             Debug.Log($"Augment: {def.Name} applied again on {team} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
+            Announce(a, true);
             return;
         }
+    }
+
+    // A display listener must not break the augment flow.
+    void Announce(Activation a, bool again)
+    {
+        try { Announced?.Invoke(a, again); }
+        catch (Exception e) { Debug.LogError($"Augment: an Announced listener failed.\n{e}", this); }
     }
 
     /// <summary>

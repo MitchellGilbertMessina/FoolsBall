@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: WiderGoals
   m_EditorClassIdentifier: Assembly-CSharp::WiderGoalsAugment
   displayName: 
-  description: 
+  description: Wider goals!
   scope: 0
   incompatibleWith: []
   scale: 1.6

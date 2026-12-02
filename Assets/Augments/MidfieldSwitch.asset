@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99440a790473e4d0b80c147dfba11f8d, type: 3}
+  m_Name: MidfieldSwitch
+  m_EditorClassIdentifier: Assembly-CSharp::MidfieldSwitchAugment
+  displayName: 
+  description: Midfield rods are switched!
+  scope: 1
+  incompatibleWith: []
+  height: 0.15
+  extraHeight: 0.15
+  duration: 0.8

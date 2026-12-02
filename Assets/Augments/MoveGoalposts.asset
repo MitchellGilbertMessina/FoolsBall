@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MoveGoalposts
   m_EditorClassIdentifier: Assembly-CSharp::MoveGoalpostsAugment
   displayName: 
-  description: 
+  description: Move the goalposts!
   scope: 0
   incompatibleWith: []
-  speed: 6
+  minShift: 0.1

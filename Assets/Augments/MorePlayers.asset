@@ -9,13 +9,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9bdd99f08c9d4754b42a36024cd2dd2, type: 3}
-  m_Name: SeeingDouble
-  m_EditorClassIdentifier: Assembly-CSharp::SeeingDoubleAugment
+  m_Script: {fileID: 11500000, guid: bd132bcaba37d46ae9c7d860b64d9724, type: 3}
+  m_Name: MorePlayers
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCountAugment
   displayName: 
-  description: 
+  description: Gain a player on a rod!
   scope: 0
   incompatibleWith: []
-  row: 0
-  spread: 0.25
-  speed: 0.33
+  delta: 1
