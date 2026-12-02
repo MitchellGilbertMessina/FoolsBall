@@ -64,6 +64,7 @@ public class RodInputHub : MonoBehaviour
     static void ResetStatics()
     {
         rods.Clear();
+        slideModifiers.Clear();
         Instance = null;
     }
 
@@ -166,10 +167,37 @@ public class RodInputHub : MonoBehaviour
 
     // ---------------- PUBLIC API ----------------
 
+    // Changes to the input of whole teams, added by augments (Reverse
+    // Controls): owner -> (teams, slide scale, angle scale).
+    static readonly Dictionary<object, (TeamMask teams, float slide, float angle)> slideModifiers =
+        new Dictionary<object, (TeamMask, float, float)>();
+
+    /// <summary>Multiplies the slide (and angle) input of these teams' rods; -1 mirrors it.</summary>
+    public static void SetInputModifier(object owner, TeamMask teams, float slideScale, float angleScale = 1f) =>
+        slideModifiers[owner] = (teams, slideScale, angleScale);
+
+    public static void RemoveInputModifier(object owner) => slideModifiers.Remove(owner);
+
+    static RodState ApplyModifiers(int rodId, RodState s)
+    {
+        if (slideModifiers.Count == 0) return s;
+        FoosballController rod = null;
+        foreach (FoosballController r in rods) if (r != null && r.rodId == rodId) { rod = r; break; }
+        if (rod == null) return s;
+
+        foreach (var m in slideModifiers.Values)
+        {
+            if (!m.teams.Includes(rod.team)) continue;
+            s.slide *= m.slide;
+            s.angle *= m.angle;
+        }
+        return s;
+    }
+
     public static RodState GetRod(int rodId)
     {
         var hub = Instance;
-        if (hub != null && hub.TryGetEffective(rodId, out RodState s)) return s;
+        if (hub != null && hub.TryGetEffective(rodId, out RodState s)) return ApplyModifiers(rodId, s);
         return RodState.Neutral;
     }
 

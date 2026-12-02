@@ -16,6 +16,9 @@ public class BallBehaviour : MonoBehaviour
     [Tooltip("False for a decoy: it cannot score, and fades away when it enters a goal. It does not count toward the serve limit.")]
     public bool canScore = true;
 
+    [Tooltip("Extra tint for decoys of THIS ball type, on top of the Decoy Multiball tint (white = none). For example darker for the Heavy ball, whose decoys otherwise look too much like it.")]
+    public Color decoyTint = Color.white;
+
     [Tooltip("After the ball hits a rod or figure, its speed is multiplied by this. Below 1 makes the ball feel heavy (the rods ignore mass).")]
     public float hitSpeedScale = 1f;
 

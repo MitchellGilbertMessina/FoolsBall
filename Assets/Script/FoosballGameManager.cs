@@ -193,7 +193,7 @@ public class FoosballGameManager : MonoBehaviour
                 BallBehaviour d = Fire(prefab, spawn.position + offset, direction, decoySpread);
                 if (d == null) continue;
                 d.canScore = false;
-                d.Tint(m.decoyTint);
+                d.Tint(m.decoyTint * d.decoyTint); // the augment's tint, then this ball type's own
                 if (m.decoyLifetime > 0f) d.FadeAfter(m.decoyLifetime);
                 decoys.Add(d);
             }

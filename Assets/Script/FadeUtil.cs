@@ -75,7 +75,7 @@ public static class FadeUtil
     /// Unlit) from opaque to alpha-blended transparent at runtime. Other
     /// shaders are left alone (the object then shrinks instead).
     /// </summary>
-    static void TryMakeTransparent(Material m)
+    public static void TryMakeTransparent(Material m)
     {
         if (!m.HasProperty("_Surface")) return;
 

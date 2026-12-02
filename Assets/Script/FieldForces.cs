@@ -78,6 +78,24 @@ public class FieldForces : MonoBehaviour
     // Two copies would push every ball twice, so only the first one runs.
     static FieldForces instance;
 
+    /// <summary>The FieldForces in the scene, or null.</summary>
+    public static FieldForces Instance => instance;
+
+    // Extra tilts added by augments (Tilted Table): a downhill vector (x, z)
+    // whose length is tan(angle), on the whole field or one half of it.
+    struct Tilt { public Vector2 downhill; public int half; }
+    readonly Dictionary<object, Tilt> tilts = new Dictionary<object, Tilt>();
+
+    /// <summary>
+    /// Adds (or replaces) a tilt of the whole field, or of one half: half = +1
+    /// for z > 0 only, -1 for z < 0 only, 0 for everywhere. downhill is the
+    /// world (x, z) direction a ball rolls; its length is tan(angle).
+    /// </summary>
+    public void SetTilt(object owner, Vector2 downhill, int half = 0) =>
+        tilts[owner] = new Tilt { downhill = downhill, half = half };
+
+    public void RemoveTilt(object owner) => tilts.Remove(owner);
+
     void Awake()
     {
         if (instance != null && instance != this)
@@ -235,6 +253,11 @@ public class FieldForces : MonoBehaviour
                 s.y -= Mathf.Sign(d) * steepest * Mathf.Sin(0.5f * Mathf.PI * t);
             }
         }
+
+        // ---- tilts (augments) ----
+        foreach (Tilt t in tilts.Values)
+            if (t.half == 0 || (t.half > 0 ? z > bounds.center.z : z < bounds.center.z))
+                s += t.downhill;
 
         // ---- side ramps (along x) ----
         float dLow = x - minX, dHigh = maxX - x;

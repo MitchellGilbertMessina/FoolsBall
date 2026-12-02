@@ -271,7 +271,7 @@ public class AugmentManager : MonoBehaviour
 
         if (free == TeamMask.Both)
         {
-            if (Random.value < bothTeamsChance) targets = TeamMask.Both;
+            if (def.allowBothTeams && Random.value < bothTeamsChance) targets = TeamMask.Both;
             else targets = Random.value < 0.5f ? TeamMask.Red : TeamMask.Blue;
             return true;
         }

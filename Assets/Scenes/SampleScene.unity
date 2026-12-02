@@ -1412,6 +1412,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e93e80365d5c345fb8d1741181434686, type: 2}
   - {fileID: 11400000, guid: 42d16c5e62586437eb28ae8f8efc596f, type: 2}
   - {fileID: 11400000, guid: 6f66b908a99824084a8a0957757f248a, type: 2}
+  - {fileID: 11400000, guid: 52d6d0fcee7d742b597d187c04807297, type: 2}
+  - {fileID: 11400000, guid: 3a9d99964ce7d4623a2b181d914632e3, type: 2}
+  - {fileID: 11400000, guid: 439c656964d0644a8912f08b81128dcc, type: 2}
   maxActive: 4
   bothTeamsChance: 0.4
   debugGoalKey: 2

@@ -23,6 +23,9 @@ public abstract class AugmentDefinition : ScriptableObject
 
     public AugmentScope scope = AugmentScope.OneTeam;
 
+    [Tooltip("OneTeam augments only: may the roll pick both teams at once? Off: always one team.")]
+    public bool allowBothTeams = true;
+
     [Tooltip("Shown by the augment projector of each affected player for a few seconds when this augment takes effect. A PNG with transparency works best. Empty: nothing is projected.")]
     public Texture projectedImage;
 
