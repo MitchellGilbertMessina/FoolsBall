@@ -770,6 +770,10 @@ MonoBehaviour:
   serveSpeed: 1
   randomness: 0.3
   fallLimitY: -0.5
+  maxServes: 10
+  decoyLineHalfLength: 0.35
+  decoyGap: 0.01
+  decoySpread: 0.6
 --- !u!4 &230589834
 Transform:
   m_ObjectHideFlags: 0
@@ -1927,6 +1931,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fb08d642414d545f48cf3e6e9735c07f, type: 2}
   - {fileID: 11400000, guid: 0a317018e547542c7a411d78de4797c7, type: 2}
   - {fileID: 11400000, guid: 369139eff40674221a0f585b6ca977ff, type: 2}
+  - {fileID: 11400000, guid: 3de1a539bbb954d998879abe8db9d0fa, type: 2}
+  - {fileID: 11400000, guid: 4c767815d77474cb0a8ce29df1c34fad, type: 2}
+  - {fileID: 11400000, guid: dd49dfa87ab184039a7406f95b4ef765, type: 2}
+  - {fileID: 11400000, guid: e93e80365d5c345fb8d1741181434686, type: 2}
+  - {fileID: 11400000, guid: 42d16c5e62586437eb28ae8f8efc596f, type: 2}
+  - {fileID: 11400000, guid: 6f66b908a99824084a8a0957757f248a, type: 2}
   maxActive: 4
   bothTeamsChance: 0.4
   debugGoalKey: 2

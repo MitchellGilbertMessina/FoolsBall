@@ -54,6 +54,13 @@ public abstract class Activation
     public abstract void End();
 
     /// <summary>
+    /// True when the augment has done its job and can end by itself (for
+    /// example, all its decoys are gone). The manager checks this every frame
+    /// and then ends the activation, which frees its place in the tracker.
+    /// </summary>
+    public virtual bool Finished => false;
+
+    /// <summary>
     /// Applies the augment again to one team that this activation already
     /// targets. Called only when the definition's CanReapply is true.
     /// </summary>

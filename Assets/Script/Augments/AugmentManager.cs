@@ -81,6 +81,8 @@ public class AugmentManager : MonoBehaviour
 
     void Update()
     {
+        EndFinished();
+
         if (!Debug.isDebugBuild) return;
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
@@ -89,11 +91,34 @@ public class AugmentManager : MonoBehaviour
         if (debugClearKey != Key.None && kb[debugClearKey].wasPressedThisFrame) EndAll();
     }
 
+    /// <summary>
+    /// Ends the augments that finished their job. Called every frame, and at
+    /// the start of each goal: the goal that finishes an augment (its decoys
+    /// fade) must not count it toward the cap.
+    /// </summary>
+    void EndFinished()
+    {
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            bool finished;
+            try { finished = active[i].Finished; }
+            catch (Exception e)
+            {
+                Debug.LogError($"Augment: {active[i].Definition?.Name}.Finished failed; ending it.\n{e}");
+                finished = true;
+            }
+            if (finished) EndAt(i, "finished");
+        }
+    }
+
     // ---------------- GOAL ----------------
 
     /// <summary>Starts one augment, as after a goal by scoringTeam.</summary>
     public void OnGoal(FoosTeam scoringTeam)
     {
+        // This goal may have just finished an augment (its decoys faded).
+        EndFinished();
+
         if (!Pick(scoringTeam, out AugmentDefinition def, out TeamMask targets))
         {
             Debug.Log("Augment: none can start.");

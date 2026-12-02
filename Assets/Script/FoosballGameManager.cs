@@ -1,7 +1,26 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
+
+/// <summary>
+/// A change to serving, added by an augment. FoosballGameManager combines all
+/// of them when a team serves.
+/// </summary>
+public sealed class ServeModifier
+{
+    [Tooltip("The ball to fire instead of the normal one (null = keep). The newest modifier that sets one wins.")]
+    public GameObject ballPrefab;
+    [Tooltip("Extra balls that cannot score, fired with the next serve.")]
+    public int decoys;
+    [Tooltip("The real ball's look in a decoy serve (null = keep).")]
+    public Material realBallMaterial;
+    [Tooltip("Used up by the next serve.")]
+    public bool oneShot;
+    /// <summary>Called by a one-shot serve with the decoys it fired.</summary>
+    public Action<List<BallBehaviour>> Served;
+}
 
 /// <summary>
 /// Owns the match: the score of each team, serving balls, and reset.
@@ -38,6 +57,34 @@ public class FoosballGameManager : MonoBehaviour
     [Header("Out of bounds")]
     [Tooltip("A ball below this world height has left the table. It is removed.")]
     public float fallLimitY = -0.5f;
+
+    [Header("Serve limit and decoys")]
+    [Tooltip("At most this many real balls on the table, as on a real table. Decoys do not count.")]
+    [Min(1)] public int maxServes = 10;
+    [Tooltip("Decoys leave in one go, in rows this long (m, each way from the real ball) along the serving side. Extra rows go toward the middle of the table.")]
+    public float decoyLineHalfLength = 0.35f;
+    [Tooltip("Space (m) between neighbouring balls in a decoy serve, on top of the ball's size.")]
+    public float decoyGap = 0.01f;
+    [Tooltip("Extra random spread of the decoys' directions.")]
+    public float decoySpread = 0.6f;
+
+    readonly List<ServeModifier> serveModifiers = new List<ServeModifier>();
+
+    public void AddServeModifier(ServeModifier m)
+    {
+        if (m != null && !serveModifiers.Contains(m)) serveModifiers.Add(m);
+    }
+
+    public void RemoveServeModifier(ServeModifier m) => serveModifiers.Remove(m);
+
+    /// <summary>Real balls (not decoys) that are still in play.</summary>
+    public int RealBallsInPlay()
+    {
+        int n = 0;
+        foreach (BallBehaviour b in BallBehaviour.Active)
+            if (b != null && b.InPlay && b.canScore) n++;
+        return n;
+    }
 
     /// <summary>A team's score changed: (team, new score).</summary>
     public event Action<FoosTeam, int> ScoreChanged;
@@ -96,17 +143,99 @@ public class FoosballGameManager : MonoBehaviour
             return;
         }
 
-        GameObject ball = Instantiate(ballPrefab, spawn.position, Quaternion.identity);
+        if (RealBallsInPlay() >= maxServes)
+        {
+            Debug.Log($"Serve blocked: {maxServes} balls are on the table.");
+            return;
+        }
+
+        // The newest modifier with a ball type wins (Different Ball).
+        GameObject prefab = ballPrefab;
+        for (int i = serveModifiers.Count - 1; i >= 0; i--)
+            if (serveModifiers[i].ballPrefab != null) { prefab = serveModifiers[i].ballPrefab; break; }
+
+        BallBehaviour real = Fire(prefab, spawn.position, direction, randomness);
+
+        // One-shot modifiers (Decoy Multiball) are used up by this serve.
+        foreach (ServeModifier m in serveModifiers.ToArray())
+        {
+            if (!m.oneShot) continue;
+            serveModifiers.Remove(m);
+
+            if (m.realBallMaterial != null && real != null)
+            {
+                Renderer r = real.GetComponentInChildren<Renderer>();
+                if (r != null) r.sharedMaterial = m.realBallMaterial;
+            }
+
+            // All decoys leave in one go, from a grid around the real ball.
+            var decoys = new List<BallBehaviour>();
+            foreach (Vector3 offset in DecoySlots(m.decoys, BallSize(real), direction))
+            {
+                BallBehaviour d = Fire(prefab, spawn.position + offset, direction, decoySpread);
+                if (d == null) continue;
+                d.canScore = false;
+                decoys.Add(d);
+            }
+            m.Served?.Invoke(decoys);
+        }
+    }
+
+    /// <summary>The ball's diameter (m), from its renderer (valid at once after Instantiate).</summary>
+    static float BallSize(BallBehaviour ball)
+    {
+        Renderer r = ball != null ? ball.GetComponentInChildren<Renderer>() : null;
+        if (r == null) return 0.036f;
+        Vector3 s = r.bounds.size;
+        return Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+    }
+
+    /// <summary>
+    /// Start offsets for count decoys around the real ball (at offset zero), so
+    /// no two balls overlap: rows along the serving side (z), one ball size plus
+    /// decoyGap apart, at most decoyLineHalfLength each way; further rows step
+    /// toward the middle of the table (the serve direction). The real ball's
+    /// slot is never used.
+    /// </summary>
+    List<Vector3> DecoySlots(int count, float ballSize, Vector3 serveDirection)
+    {
+        var slots = new List<Vector3>();
+        float step = Mathf.Max(0.001f, ballSize + decoyGap);
+        int each = Mathf.Max(0, Mathf.FloorToInt(decoyLineHalfLength / step)); // slots each way from the centre
+        Vector3 along = Vector3.forward;
+        Vector3 inward = new Vector3(serveDirection.x, 0f, serveDirection.z).normalized;
+
+        for (int row = 0; slots.Count < count; row++)
+        {
+            // The centre first (except in row 0, the real ball), then outward.
+            if (row > 0) slots.Add(inward * (row * step));
+            for (int k = 1; k <= each && slots.Count < count; k++)
+            {
+                slots.Add(inward * (row * step) + along * (k * step));
+                if (slots.Count < count) slots.Add(inward * (row * step) - along * (k * step));
+            }
+            if (each == 0 && row > count) break; // no room along the side at all
+        }
+
+        if (slots.Count > count) slots.RemoveRange(count, slots.Count - count);
+        return slots;
+    }
+
+    BallBehaviour Fire(GameObject prefab, Vector3 position, Vector3 direction, float spreadAmount)
+    {
+        GameObject ball = Instantiate(prefab, position, Quaternion.identity);
 
         if (ball.TryGetComponent(out Rigidbody rb))
         {
             Vector3 spread = new Vector3(
-                Random.Range(-randomness, randomness),
+                Random.Range(-spreadAmount, spreadAmount),
                 0f,
-                Random.Range(-randomness, randomness));
+                Random.Range(-spreadAmount, spreadAmount));
 
             rb.linearVelocity = (direction.normalized + spread).normalized * serveSpeed;
         }
+
+        return ball.GetComponent<BallBehaviour>();
     }
 
     // ---------------- GOAL ----------------
@@ -118,6 +247,12 @@ public class FoosballGameManager : MonoBehaviour
             if (!ball.InPlay) return; // this ball has already scored
             ball.OnGoal();
         }
+
+        // The whole table fades with the goal: every other ball (real or
+        // decoy) leaves play. This runs before TeamScored, so augments start
+        // on an empty table. Discard does not change the Active list.
+        foreach (BallBehaviour other in BallBehaviour.Active)
+            if (other != null && other != ball) other.Discard();
 
         int t = (int)scoringTeam;
         scores[t]++;

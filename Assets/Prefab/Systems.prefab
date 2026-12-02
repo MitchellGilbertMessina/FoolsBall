@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FieldForces
   field: {fileID: 0}
   inset: 0
-  edgeBand: 0.06
-  edgeAcceleration: 2
+  edgeBand: 0.04
+  edgeAcceleration: 0.5
   cornerBand: 0.08
-  cornerAcceleration: 3
+  cornerAcceleration: 0.6
   stallSpeed: 0.04
-  stallTime: 2
-  stallNudge: 0.4
+  stallTime: 3
+  stallNudge: 0.1

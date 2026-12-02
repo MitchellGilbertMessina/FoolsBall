@@ -13,6 +13,13 @@ public class GoalTrigger : MonoBehaviour
         BallBehaviour ball = other.GetComponentInParent<BallBehaviour>();
         if (ball == null || !ball.InPlay) return;
 
+        // A decoy cannot score: it fades away in the goal.
+        if (!ball.canScore)
+        {
+            ball.Discard();
+            return;
+        }
+
         FoosballGameManager match = FoosballGameManager.Instance;
         if (match != null) match.GoalScored(defendingTeam.Opponent(), ball);
     }
