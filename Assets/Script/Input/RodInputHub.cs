@@ -128,6 +128,14 @@ public class RodInputHub : MonoBehaviour
             if (active != null && active.TryGetRod(rod.rodId, out RodState s) && s.button)
                 teamButton[(int)rod.team] = true;
         }
+
+        // Mouse/keyboard: Q and P are the red and blue buttons, so two players
+        // can be simulated at one keyboard (start window, restart hold).
+        if (active == mouseSource && kb != null)
+        {
+            if (kb.qKey.isPressed) teamButton[(int)FoosTeam.Red] = true;
+            if (kb.pKey.isPressed) teamButton[(int)FoosTeam.Blue] = true;
+        }
     }
 
     RodInputSource ResolveSource()
@@ -159,6 +167,13 @@ public class RodInputHub : MonoBehaviour
         if (hub == null) return false;
         int t = (int)team;
         return hub.teamButton[t] && !hub.teamButtonPrev[t];
+    }
+
+    /// <summary>True while any rod of this team holds its button (or Q/P in mouse mode).</summary>
+    public static bool GetButton(FoosTeam team)
+    {
+        var hub = Instance;
+        return hub != null && hub.teamButton[(int)team];
     }
 
     // ---------------- HUD ----------------
@@ -193,7 +208,7 @@ public class RodInputHub : MonoBehaviour
                 sb.Append($"<color={col}>{rod.name}  ({rod.team} {rod.row}, id {rod.rodId})</color>");
                 if (isSel) sb.Append("</b>");
             }
-            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Enter: test augment · Backspace: end augments\nTab: free cursor · F1: input mode · H: hide</color>");
+            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Q / P: red / blue button · Enter: test augment · Backspace: end augments\nTab: free cursor · F1: input mode · H: hide</color>");
             if (!mouseSource.CursorCaptured)
                 sb.Append("\n<color=#ffd166>Click the game view to grab the rod</color>");
         }

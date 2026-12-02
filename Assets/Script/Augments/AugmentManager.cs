@@ -52,7 +52,7 @@ public class AugmentManager : MonoBehaviour
 
     /// <summary>
     /// An augment started (false) or was applied again to one team (true).
-    /// For display only (AugmentAnnouncer); the change has already happened.
+    /// For display only (MatchHud via MatchFlow); the change has already happened.
     /// </summary>
     public event Action<Activation, bool> Announced;
 
@@ -68,14 +68,25 @@ public class AugmentManager : MonoBehaviour
             Debug.LogWarning("AugmentManager: no FoosballGameManager in the scene. Goals cannot start augments.", this);
             return;
         }
-        match.TeamScored += OnGoal;
+        match.TeamScored += HandleGoal;
         match.MatchReset += EndAll;
+    }
+
+    /// <summary>
+    /// When true, every counted goal starts an augment at once. MatchFlow sets
+    /// it false while it runs and calls OnGoal itself, at the reveal step.
+    /// </summary>
+    public bool AutoStartOnGoal { get; set; } = true;
+
+    void HandleGoal(FoosTeam scoringTeam)
+    {
+        if (AutoStartOnGoal) OnGoal(scoringTeam);
     }
 
     void OnDisable()
     {
         if (match == null) return;
-        match.TeamScored -= OnGoal;
+        match.TeamScored -= HandleGoal;
         match.MatchReset -= EndAll;
     }
 
@@ -114,15 +125,17 @@ public class AugmentManager : MonoBehaviour
     // ---------------- GOAL ----------------
 
     /// <summary>Starts one augment, as after a goal by scoringTeam.</summary>
-    public void OnGoal(FoosTeam scoringTeam)
+    /// <returns>True when an augment started or was applied again (and was announced).</returns>
+    public bool OnGoal(FoosTeam scoringTeam)
     {
+        int announcedBefore = announcements;
         // This goal may have just finished an augment (its decoys faded).
         EndFinished();
 
         if (!Pick(scoringTeam, out AugmentDefinition def, out TeamMask targets))
         {
             Debug.Log("Augment: none can start.");
-            return;
+            return false;
         }
 
         // Teams that already have it (only possible when CanReapply) get it
@@ -132,7 +145,7 @@ public class AugmentManager : MonoBehaviour
             if (again.Includes(team)) ReapplyOn(def, team, scoringTeam);
 
         targets &= ~again;
-        if (targets == TeamMask.None) return;
+        if (targets == TeamMask.None) return announcements > announcedBefore;
 
         // End conflicts first, newest first, so the new one begins on a table
         // that is on its way back home.
@@ -146,12 +159,12 @@ public class AugmentManager : MonoBehaviour
         catch (Exception e)
         {
             Debug.LogError($"Augment: {def.Name} failed to begin.\n{e}", def);
-            return;
+            return announcements > announcedBefore;
         }
         if (activation == null)
         {
             Debug.LogError($"Augment: {def.Name}.Begin returned null.", def);
-            return;
+            return announcements > announcedBefore;
         }
 
         activation.Definition = def;
@@ -159,6 +172,7 @@ public class AugmentManager : MonoBehaviour
         active.Add(activation);
         Debug.Log($"Augment: {def.Name} on {targets} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
         Announce(activation, false);
+        return true;
     }
 
     /// <summary>
@@ -221,8 +235,11 @@ public class AugmentManager : MonoBehaviour
     }
 
     // A display listener must not break the augment flow.
+    int announcements; // counts Announce calls, so OnGoal can tell whether anything was shown
+
     void Announce(Activation a, bool again)
     {
+        announcements++;
         try { Announced?.Invoke(a, again); }
         catch (Exception e) { Debug.LogError($"Augment: an Announced listener failed.\n{e}", this); }
     }

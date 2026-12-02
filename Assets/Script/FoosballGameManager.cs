@@ -70,6 +70,15 @@ public class FoosballGameManager : MonoBehaviour
 
     readonly List<ServeModifier> serveModifiers = new List<ServeModifier>();
 
+    /// <summary>
+    /// When false, the serve buttons do nothing. MatchFlow closes it outside
+    /// play (waiting to start, the goal sequence). Default true.
+    /// </summary>
+    public bool ServingAllowed { get; set; } = true;
+
+    /// <summary>A team served a ball (after the gate and the limit).</summary>
+    public event Action<FoosTeam> Served;
+
     public void AddServeModifier(ServeModifier m)
     {
         if (m != null && !serveModifiers.Contains(m)) serveModifiers.Add(m);
@@ -123,9 +132,13 @@ public class FoosballGameManager : MonoBehaviour
 
     void Update()
     {
-        // Rod buttons (Arduino) or Space (mouse). RodInputHub decides which.
-        if (RodInputHub.GetButtonDown(FoosTeam.Red)) SpawnBall(FoosTeam.Red);
-        if (RodInputHub.GetButtonDown(FoosTeam.Blue)) SpawnBall(FoosTeam.Blue);
+        // Rod buttons (Arduino) or Space / Q / P (mouse). RodInputHub decides
+        // which. MatchFlow closes the gate outside play.
+        if (ServingAllowed)
+        {
+            if (RodInputHub.GetButtonDown(FoosTeam.Red)) SpawnBall(FoosTeam.Red);
+            if (RodInputHub.GetButtonDown(FoosTeam.Blue)) SpawnBall(FoosTeam.Blue);
+        }
 
         RemoveFallenBalls();
     }
@@ -155,6 +168,7 @@ public class FoosballGameManager : MonoBehaviour
             if (serveModifiers[i].ballPrefab != null) { prefab = serveModifiers[i].ballPrefab; break; }
 
         BallBehaviour real = Fire(prefab, spawn.position, direction, randomness);
+        Served?.Invoke(team);
 
         // One-shot modifiers (Decoy Multiball) are used up by this serve.
         foreach (ServeModifier m in serveModifiers.ToArray())
