@@ -19,8 +19,11 @@ MonoBehaviour:
     buttonIndex: -1
     limitAIndex: -1
     limitBIndex: -1
-    homedIndex: 2
+    homedIndex: -1
+    endSensorIndex: 1
     rotationScale: -0.1
     slideMin: 0
     slideMax: 220
     invertLimitMapping: 1
+    travel: 184
+    invertSlide: 0

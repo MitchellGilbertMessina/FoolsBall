@@ -52,9 +52,17 @@ public class AugmentManager : MonoBehaviour
 
     /// <summary>
     /// An augment started (false) or was applied again to one team (true).
-    /// For display only (MatchHud via MatchFlow); the change has already happened.
+    /// For display only (for example the planned decal images); the change has already happened.
     /// </summary>
     public event Action<Activation, bool> Announced;
+
+    /// <summary>
+    /// An augment took effect on these teams: (definition, the teams it
+    /// affected this time, applied again). Unlike Announced, an augment that
+    /// is applied again to one team reports only that team. For displays such
+    /// as the augment projectors.
+    /// </summary>
+    public event Action<AugmentDefinition, TeamMask, bool> AugmentShown;
 
     // ---------------- LIFECYCLE ----------------
 
@@ -171,7 +179,7 @@ public class AugmentManager : MonoBehaviour
         activation.Targets = targets;
         active.Add(activation);
         Debug.Log($"Augment: {def.Name} on {targets} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
-        Announce(activation, false);
+        Announce(activation, false, targets);
         return true;
     }
 
@@ -229,7 +237,7 @@ public class AugmentManager : MonoBehaviour
             active.RemoveAt(i);
             active.Add(a);
             Debug.Log($"Augment: {def.Name} applied again on {team} (after a goal by {scoringTeam}). In play: {active.Count}/{maxActive}.");
-            Announce(a, true);
+            Announce(a, true, team.Mask());
             return;
         }
     }
@@ -237,11 +245,13 @@ public class AugmentManager : MonoBehaviour
     // A display listener must not break the augment flow.
     int announcements; // counts Announce calls, so OnGoal can tell whether anything was shown
 
-    void Announce(Activation a, bool again)
+    void Announce(Activation a, bool again, TeamMask teams)
     {
         announcements++;
         try { Announced?.Invoke(a, again); }
         catch (Exception e) { Debug.LogError($"Augment: an Announced listener failed.\n{e}", this); }
+        try { AugmentShown?.Invoke(a.Definition, teams, again); }
+        catch (Exception e) { Debug.LogError($"Augment: an AugmentShown listener failed.\n{e}", this); }
     }
 
     /// <summary>

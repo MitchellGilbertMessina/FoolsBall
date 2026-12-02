@@ -173,6 +173,13 @@ public class RodInputHub : MonoBehaviour
         return RodState.Neutral;
     }
 
+    /// <summary>True when a source other than `source` (for example the Arduino) drives this rod.</summary>
+    public static bool IsDrivenByOtherSource(int rodId, RodInputSource source)
+    {
+        var hub = Instance;
+        return hub != null && hub.active != null && hub.active != source && hub.active.TryGetRod(rodId, out _);
+    }
+
     // The active source if it maps this rod, else the fallback (mouse).
     bool TryGetEffective(int rodId, out RodState state)
     {

@@ -23,6 +23,9 @@ public abstract class AugmentDefinition : ScriptableObject
 
     public AugmentScope scope = AugmentScope.OneTeam;
 
+    [Tooltip("Shown by the augment projector of each affected player for a few seconds when this augment takes effect. A PNG with transparency works best. Empty: nothing is projected.")]
+    public Texture projectedImage;
+
     [Tooltip("When one of these is in play on an overlapping team, it ends and this one starts. An augment never runs twice on a team: while it is in play there, it cannot target that team again.")]
     public List<AugmentDefinition> incompatibleWith = new List<AugmentDefinition>();
 

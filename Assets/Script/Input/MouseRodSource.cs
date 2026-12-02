@@ -181,7 +181,11 @@ public class MouseRodSource : RodInputSource
     void RebuildScreenOrder()
     {
         screenOrder.Clear();
-        screenOrder.AddRange(RodInputHub.Rods);
+        // Only the rods the mouse really drives: a rod that another source
+        // (the Arduino) drives cannot be selected, so Space always reaches a
+        // rod whose button the mouse provides.
+        foreach (FoosballController r in RodInputHub.Rods)
+            if (!RodInputHub.IsDrivenByOtherSource(r.rodId, this)) screenOrder.Add(r);
 
         Camera cam = Camera.main;
         if (cam != null)

@@ -25,8 +25,9 @@ public sealed class ServeModifier
 /// <summary>
 /// Owns the match: the score of each team, serving balls, and reset.
 /// Nothing else changes the score. Other scripts read it with Score() and
-/// listen to ScoreChanged / MatchReset (see ScoreDisplay). Augments listen
-/// to TeamScored, which fires only for a goal that counts.
+/// listen to ScoreChanged / MatchReset. Augments listen to TeamScored, which
+/// fires only for a goal that counts. The score is not shown in the game (the
+/// players keep score on the table); it is kept for augments and logs.
 ///
 /// The balls in play are BallBehaviour.Active. There is no second ball list.
 /// </summary>
@@ -57,6 +58,10 @@ public class FoosballGameManager : MonoBehaviour
     [Header("Out of bounds")]
     [Tooltip("A ball below this world height has left the table. It is removed.")]
     public float fallLimitY = -0.5f;
+
+    [Header("Goals")]
+    [Tooltip("On a goal, every other ball on the table fades away too. Off: only the scoring ball falls; the others play on.")]
+    public bool fadeTableOnGoal = true;
 
     [Header("Serve limit and decoys")]
     [Tooltip("At most this many real balls on the table, as on a real table. Decoys do not count.")]
@@ -262,9 +267,9 @@ public class FoosballGameManager : MonoBehaviour
             ball.OnGoal();
         }
 
-        // The whole table fades with the goal. This runs before TeamScored,
-        // so augments start on an empty table.
-        DiscardBalls(ball);
+        // Optionally the whole table fades with the goal. This runs before
+        // TeamScored, so augments start on an empty table.
+        if (fadeTableOnGoal) DiscardBalls(ball);
 
         int t = (int)scoringTeam;
         scores[t]++;
