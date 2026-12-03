@@ -10,20 +10,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 416f89943369b44afbf6429f0202b250, type: 3}
-  m_Name: JamTwoRods
+  m_Name: RodBoards
   m_EditorClassIdentifier: Assembly-CSharp::RodHardwareProfile
-  rods:
-  - rodId: 1
-    rotationIndex: 3
-    slideIndex: 0
-    buttonIndex: -1
-    limitAIndex: -1
-    limitBIndex: -1
-    homedIndex: -1
-    endSensorIndex: 1
-    rotationScale: -0.1
-    slideMin: 0
-    slideMax: 220
-    invertLimitMapping: 1
-    travel: 184
+  boards:
+  - name: B1
+    rodId: 1
     invertSlide: 0
+    invertRotation: 1
+  - name: B2
+    rodId: 4
+    invertSlide: 0
+    invertRotation: 1
+  - name: R1
+    rodId: 0
+    invertSlide: 1
+    invertRotation: 0
+  - name: R2
+    rodId: 3
+    invertSlide: 1
+    invertRotation: 0

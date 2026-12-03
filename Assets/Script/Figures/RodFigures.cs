@@ -13,6 +13,8 @@ public sealed class FigureModifier
     public float widthScale = 1f;
     [Tooltip("Multiplies the thickness of each figure (toward the goals).")]
     public float thicknessScale = 1f;
+    [Tooltip("The most space (m) between the centres of two figures. 0 = spread evenly over the table.")]
+    public float maxSpacing;
 }
 
 /// <summary>
@@ -24,7 +26,8 @@ public sealed class FigureModifier
 /// neighbouring figures equals the gap between the last figure and the far
 /// wall. So each figure covers an equal slice of the table: centres are
 /// (2 × wallHalfWidth) / n apart, whatever the figure width. Only when figures
-/// are too wide for that do they close up to minGap.
+/// are too wide for that do they close up to minGap. A modifier can keep them
+/// closer together (maxSpacing); the rod then slides further.
 ///
 /// It also sets the rod's slide range from the figures as they are now, so
 /// the outermost figure never reaches into a side wall, also while figures
@@ -77,6 +80,9 @@ public class RodFigures : MonoBehaviour
     float thicknessScale = 1f, targetThicknessScale = 1f;
 
     public FoosballController Rod => rod;
+
+    /// <summary>The number of figures in the scene, without modifiers.</summary>
+    public int BaseCount => baseCount;
 
     /// <summary>The number of figures the modifiers ask for now.</summary>
     public int TargetCount => targets.Count;
@@ -193,13 +199,14 @@ public class RodFigures : MonoBehaviour
     // Fixed order: count, then width, then spacing.
     void ComputeTargets()
     {
-        float scale = 1f, thick = 1f;
+        float scale = 1f, thick = 1f, maxSpacing = float.MaxValue;
         int delta = 0;
         foreach (FigureModifier m in modifiers)
         {
             delta += m.countDelta;
             scale *= m.widthScale;
             thick *= m.thicknessScale;
+            if (m.maxSpacing > 0f) maxSpacing = Mathf.Min(maxSpacing, m.maxSpacing);
         }
 
         int count = Mathf.Clamp(baseCount + delta, 1, maxFigures);
@@ -211,7 +218,7 @@ public class RodFigures : MonoBehaviour
         // the far wall. Figures too wide for that close up to minGap, and when
         // even that does not fit, they share the width with no travel.
         float width = figureWidth * targetWidthScale;
-        float step = 2f * wallHalfWidth / count;
+        float step = Mathf.Min(2f * wallHalfWidth / count, maxSpacing);
         if (step < width + minGap) step = width + minGap;
         if (count > 1 && (count - 1) * step + width > 2f * wallHalfWidth)
             step = Mathf.Max(0f, (2f * wallHalfWidth - width) / (count - 1));

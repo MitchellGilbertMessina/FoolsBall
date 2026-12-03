@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Decoy Multiball: the next serve (by either team) fires the real ball and
 /// all the decoys in one go. Decoys are the current ball type (Heavy,
-/// Bouncy, ...), tinted darker; they cannot score and do not count
-/// toward the serve limit. Later presses fire normal real balls.
+/// Bouncy, ...), tinted darker and always light; they cannot score and do not
+/// count toward the serve limit. Later presses fire normal real balls.
 ///
 /// It ends by itself when its serve has happened and all its decoys are gone:
 /// a decoy drops away when it rolls into a goal, and fades by itself after
@@ -21,6 +21,8 @@ public class DecoyMultiballAugment : AugmentDefinition
     public float decoyLifetime = 45f;
     [Tooltip("Multiplies each decoy's colour: decoys look clearly darker than the real ball, so a sharp eye can find it (white = no change).")]
     public Color decoyTint = new Color(0.6f, 0.6f, 0.6f, 1f);
+    [Tooltip("Mass (kg) of each decoy, whatever the ball type. The regular ball is 0.03. Lower: other balls knock decoys away more easily.")]
+    [Min(0.001f)] public float decoyMass = 0.01f;
 
     public DecoyMultiballAugment() { scope = AugmentScope.Table; }
 
@@ -34,6 +36,7 @@ public class DecoyMultiballAugment : AugmentDefinition
             decoys = decoys,
             decoyLifetime = decoyLifetime,
             decoyTint = decoyTint,
+            decoyMass = decoyMass,
             oneShot = true,
             Served = fired => run.fired = fired,
         };

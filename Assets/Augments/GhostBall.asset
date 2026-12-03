@@ -21,6 +21,6 @@ MonoBehaviour:
   cannotRunWith: []
   weight: 1
   duration: 30
-  period: 4
-  hiddenFraction: 0.3
+  period: 3
+  hiddenFraction: 0.25
   includeDecoys: 1

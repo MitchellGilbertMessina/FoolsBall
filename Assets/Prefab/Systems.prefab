@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2049055104351534341}
   - component: {fileID: 7938340250878647843}
   - component: {fileID: 5109043216361963696}
+  - component: {fileID: 6120047733518842907}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -48,9 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e133f2fbaeb3c42c79f5d87b306b5916, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SerialManager
-  baudRate: 115200
   profile: {fileID: 11400000, guid: 0041fc9a72f744d698cc07e8d900886e, type: 2}
-  logRawLines: 0
 --- !u!114 &4656532497178904712
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79,7 +78,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 392eb94e340be450f8ce5630538f2eef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SerialRodSource
-  zeroRotationOnConnect: 1
+  problemSymbol: {fileID: 2800000, guid: 5106a5b24219491d93d70f337b1957b8, type: 3}
+  symbolSize: 0.07
 --- !u!114 &7938340250878647843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -122,3 +122,18 @@ MonoBehaviour:
   stallSpeed: 0.04
   stallTime: 3
   stallNudge: 0.1
+--- !u!114 &6120047733518842907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4824900396435248114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1636a0bce484d63b8a6671f83c7a29e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TableLayout
+  adapted: 1
+  goalkeepers: 2
+  midfielders: 3

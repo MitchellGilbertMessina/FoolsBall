@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// The two midfield (Front) rods jump over each other and swap places. Each
-/// team keeps its own rod, controls and figures, facing the same way, so red's
-/// midfielders now stand in front of the blue goal. When it ends, the rods
-/// jump back.
+/// team keeps its own rod, controls and figures, facing the same way. When it
+/// ends, the rods swap again, also when the table layout (TableLayout) changed
+/// in between.
 ///
 /// It always acts on both teams (scope Table).
 /// </summary>
@@ -30,16 +30,17 @@ public class MidfieldSwitchAugment : AugmentDefinition
         FoosballController red = Midfield(ctx, FoosTeam.Red);
         FoosballController blue = Midfield(ctx, FoosTeam.Blue);
 
-        var run = new Run
-        {
-            red = red, blue = blue,
-            redHome = red.HomeZ, blueHome = blue.HomeZ,
-            redHeight = height + extraHeight, blueHeight = height,
-            duration = duration,
-        };
-        red.JumpTo(run.blueHome, run.redHeight, duration);
-        blue.JumpTo(run.redHome, run.blueHeight, duration);
-        return run;
+        Swap(red, blue, height, extraHeight, duration);
+        return new Run { red = red, blue = blue, height = height, extraHeight = extraHeight, duration = duration };
+    }
+
+    /// <summary>The two rods jump to each other's place, from wherever they are now.</summary>
+    public static void Swap(FoosballController red, FoosballController blue, float height, float extraHeight, float duration)
+    {
+        if (red == null || blue == null) return;
+        float redHome = red.HomeZ;
+        red.JumpTo(blue.HomeZ, height + extraHeight, duration);
+        blue.JumpTo(redHome, height, duration);
     }
 
     /// <summary>The team's only Front rod, or null when it has none or more than one.</summary>
@@ -52,15 +53,8 @@ public class MidfieldSwitchAugment : AugmentDefinition
     class Run : Activation
     {
         public FoosballController red, blue;
-        public float redHome, blueHome, redHeight, blueHeight, duration;
+        public float height, extraHeight, duration;
 
-        // Back to the homes recorded at Begin, from wherever the rods are now
-        // (also in the middle of the first jump). The same heights keep the
-        // rods apart on the way back.
-        public override void End()
-        {
-            if (red != null) red.JumpTo(redHome, redHeight, duration);
-            if (blue != null) blue.JumpTo(blueHome, blueHeight, duration);
-        }
+        public override void End() => Swap(red, blue, height, extraHeight, duration);
     }
 }

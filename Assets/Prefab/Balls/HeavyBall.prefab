@@ -70,7 +70,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4922851298325014991, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: hitSpeedScale
-      value: 0.48
+      value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 6603745224234316228, guid: 27012ea7fa45e4b1b872208a19b3970b, type: 3}
       propertyPath: m_Mesh

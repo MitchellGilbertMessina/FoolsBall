@@ -885,7 +885,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d626b548cf3ea447fb194b8dfaa3ec3d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MatchFlow
-  restartHold: 2
+  holdSeconds: 3
+  windowSeconds: 5
   match: {fileID: 230589833}
 --- !u!1 &236169918
 GameObject:
@@ -1780,8 +1781,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6f66b908a99824084a8a0957757f248a, type: 2}
   - {fileID: 11400000, guid: 52d6d0fcee7d742b597d187c04807297, type: 2}
   - {fileID: 11400000, guid: 3a9d99964ce7d4623a2b181d914632e3, type: 2}
-  - {fileID: 11400000, guid: 439c656964d0644a8912f08b81128dcc, type: 2}
-  maxActive: 4
+  - {fileID: 11400000, guid: 1afafbf9bae04e33b0f9c788230f5d33, type: 2}
+  maxActive: 3
   bothTeamsChance: 0.4
   debugGoalKey: 2
   debugClearKey: 65

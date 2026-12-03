@@ -14,20 +14,30 @@ public sealed class ServeModifier
     public GameObject ballPrefab;
     [Tooltip("Optional. Each ball fired picks at random among Ball Prefab and these (Misshapen Ball: one prefab per shape).")]
     public GameObject[] otherBallPrefabs;
+    [Tooltip("Optional. Other ball types: each ball fired first picks this type or one of these, with equal chances (Random Balls).")]
+    public List<ServeModifier> otherTypes;
     [Tooltip("Extra balls that cannot score, fired with the next serve.")]
     public int decoys;
     [Tooltip("Seconds before each decoy fades away by itself (0 = never).")]
     public float decoyLifetime;
     [Tooltip("Multiplies each decoy's colour, so decoys look slightly darker than the real ball (white = no change).")]
     public Color decoyTint = Color.white;
+    [Tooltip("Mass (kg) of each decoy, whatever the ball type.")]
+    public float decoyMass = 0.01f;
     [Tooltip("Used up by the next serve.")]
     public bool oneShot;
     /// <summary>Called by a one-shot serve with the decoys it fired.</summary>
     public Action<List<BallBehaviour>> Served;
 
-    /// <summary>Ball Prefab, or one of Other Ball Prefabs, at random (empty slots are skipped).</summary>
+    /// <summary>
+    /// One of Other Types, or this one, at random; then its Ball Prefab or one
+    /// of its Other Ball Prefabs, at random (empty slots are skipped).
+    /// </summary>
     public GameObject PickBall()
     {
+        int type = Random.Range(-1, otherTypes != null ? otherTypes.Count : 0); // -1 = this type
+        if (type >= 0) return otherTypes[type].PickBall();
+
         int count = otherBallPrefabs != null ? otherBallPrefabs.Length : 0;
         int i = Random.Range(-1, count); // -1 = ballPrefab
         GameObject pick = i < 0 ? ballPrefab : otherBallPrefabs[i];
@@ -201,12 +211,23 @@ public class FoosballGameManager : MonoBehaviour
             serveModifiers.Remove(m);
 
             // All decoys leave in one go, from a grid around the real ball.
-            var decoys = new List<BallBehaviour>();
-            foreach (Vector3 offset in DecoySlots(m.decoys, BallSize(real), direction))
+            // The largest ball sets the spacing: Random Balls mixes sizes.
+            var prefabs = new GameObject[m.decoys];
+            float size = real != null ? BallSize(real.gameObject) : 0f;
+            for (int i = 0; i < prefabs.Length; i++)
             {
-                BallBehaviour d = Fire(NextPrefab(), spawn.position + offset, direction, decoySpread);
+                prefabs[i] = NextPrefab();
+                size = Mathf.Max(size, BallSize(prefabs[i]));
+            }
+
+            var decoys = new List<BallBehaviour>();
+            List<Vector3> slots = DecoySlots(m.decoys, size, direction);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                BallBehaviour d = Fire(prefabs[i], spawn.position + slots[i], direction, decoySpread);
                 if (d == null) continue;
                 d.canScore = false;
+                d.MakeLight(m.decoyMass, ballPrefab);
                 d.Tint(m.decoyTint * d.decoyTint); // the augment's tint, then this ball type's own
                 if (m.decoyLifetime > 0f) d.FadeAfter(m.decoyLifetime);
                 decoys.Add(d);
@@ -215,12 +236,12 @@ public class FoosballGameManager : MonoBehaviour
         }
     }
 
-    /// <summary>The ball's diameter (m), from its renderer (valid at once after Instantiate).</summary>
-    static float BallSize(BallBehaviour ball)
+    /// <summary>The ball's diameter (m), from its mesh. Works for a ball and for a prefab.</summary>
+    static float BallSize(GameObject ball)
     {
-        Renderer r = ball != null ? ball.GetComponentInChildren<Renderer>() : null;
-        if (r == null) return 0.036f;
-        Vector3 s = r.bounds.size;
+        MeshFilter f = ball.GetComponentInChildren<MeshFilter>();
+        if (f == null || f.sharedMesh == null) return 0.036f;
+        Vector3 s = Vector3.Scale(f.sharedMesh.bounds.size, f.transform.lossyScale);
         return Mathf.Max(s.x, Mathf.Max(s.y, s.z));
     }
 

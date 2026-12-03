@@ -26,10 +26,10 @@ public class BallBehaviour : MonoBehaviour
     public float fieldForceScale = 1f;
 
     [Header("Leaving the table")]
-    [Tooltip("There is no floor under a goal, so a scored ball falls. It is removed when it is this far (metres) below where it scored.")]
+    [Tooltip("Seconds a ball takes to fade after it goes into a goal, also when it bounces out again.")]
+    public float goalFadeSeconds = 0.3f;
+    [Tooltip("There is no floor under a goal, so a scored ball falls while it fades. It is removed at once when it is this far (metres) below where it scored.")]
     public float fallDepth = 0.3f;
-    [Tooltip("Seconds before a ball that left play is removed anyway (for example when it lands on something).")]
-    public float maxFallTime = 2f;
     [Tooltip("Seconds a ball takes to fade when it times out (decoys).")]
     public float fadeAwaySeconds = 1f;
 
@@ -61,23 +61,31 @@ public class BallBehaviour : MonoBehaviour
     }
 
     /// <summary>
-    /// Called once when the ball scores. The ball keeps its physics: it goes
-    /// on into the goal pocket and drops through the gap under the goal (no
-    /// fade). It is removed once it is out of sight under the table.
+    /// Called once when the ball scores. The ball keeps its physics while it
+    /// fades (goalFadeSeconds), so it drops into the hole, or fades on the
+    /// pitch when it bounces out of the goal.
     /// InPlay is false from now on, so it cannot score again, and FieldForces,
     /// the serve limit and the fallen-ball check ignore it. Other balls play on.
     /// </summary>
     public void OnGoal() => Discard();
 
     /// <summary>
-    /// Takes the ball out of play: it keeps its physics (in a goal it drops
-    /// through the hole) and is removed once it has fallen fallDepth, or after
-    /// maxFallTime. Used for a scoring ball and for a decoy in a goal.
+    /// Makes this ball light, whatever its type, so other balls knock it away
+    /// easily. It also rolls and takes hits like the regular ball (a Heavy
+    /// decoy would still be slow otherwise). Used for decoys.
     /// </summary>
-    /// <summary>
-    /// After this many seconds, if the ball is still in play, it leaves play
-    /// and fades away where it is (FadeUtil). Used for decoys.
-    /// </summary>
+    public void MakeLight(float mass, GameObject regularBall)
+    {
+        if (Body == null) return;
+        Body.mass = mass;
+        hitSpeedScale = 1f;
+        if (regularBall != null && regularBall.TryGetComponent(out Rigidbody regular))
+        {
+            Body.linearDamping = regular.linearDamping;
+            Body.angularDamping = regular.angularDamping;
+        }
+    }
+
     /// <summary>
     /// Multiplies the ball's colour (every renderer and material slot) by
     /// tint, on per-ball material copies; the shared materials never change.
@@ -101,6 +109,10 @@ public class BallBehaviour : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// After this many seconds, if the ball is still in play, it leaves play
+    /// and fades away where it is (FadeUtil). Used for decoys.
+    /// </summary>
     public void FadeAfter(float seconds)
     {
         if (seconds > 0f) StartCoroutine(FadeAfterRoutine(seconds));
@@ -114,19 +126,15 @@ public class BallBehaviour : MonoBehaviour
         yield return FadeUtil.Fade(gameObject, fadeAwaySeconds);
     }
 
+    /// <summary>
+    /// Takes the ball out of play and fades it quickly. It keeps its physics
+    /// meanwhile. Used for a scoring ball and for a decoy in a goal.
+    /// </summary>
     public void Discard()
     {
         if (!InPlay) return;
         InPlay = false;
-        StartCoroutine(FallAway());
-    }
-
-    IEnumerator FallAway()
-    {
         float removeBelow = transform.position.y - fallDepth;
-        float removeAt = Time.time + maxFallTime;
-        while (transform.position.y > removeBelow && Time.time < removeAt)
-            yield return null;
-        Destroy(gameObject);
+        StartCoroutine(FadeUtil.Fade(gameObject, goalFadeSeconds, () => transform.position.y < removeBelow));
     }
 }

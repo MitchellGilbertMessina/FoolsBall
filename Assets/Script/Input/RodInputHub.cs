@@ -25,7 +25,7 @@ public class RodInputHub : MonoBehaviour
     public SerialRodSource serialSource;
     public MouseRodSource mouseSource;
 
-    [Tooltip("When the Arduino is the active source, the mouse/keyboard still drives every rod the Arduino's hardware profile does not map (for example one physical goalie, three mouse rods).")]
+    [Tooltip("When Arduinos are connected, the mouse/keyboard still drives every rod whose Arduino was never connected (for example one physical goalie, three mouse rods).")]
     public bool mouseFillsUnmappedRods = true;
 
     [Header("HUD")]
@@ -57,6 +57,7 @@ public class RodInputHub : MonoBehaviour
     readonly bool[] teamButtonPrev = new bool[2];
     GUIStyle hudStyle;
     AugmentManager augments; // for the augment list in the overlay
+    TableLayout layout;      // for the layout in the overlay
 
     public RodInputSource ActiveSource => active;
 
@@ -253,6 +254,10 @@ public class RodInputHub : MonoBehaviour
         var sb = new StringBuilder();
         string activeName = active != null ? active.DisplayName : "none";
         sb.Append($"<b>Input:</b> {activeName}   <color=#aaaaaa>[{mode} · F1]</color>");
+
+        if (layout == null) layout = FindAnyObjectByType<TableLayout>();
+        if (layout != null) sb.Append($"\n<b>Layout:</b> {(layout.adapted ? "adapted" : "classic")}   <color=#aaaaaa>[F3]</color>");
+        if (serialSource != null) sb.Append(serialSource.StatusText);
 
         if (mouseSource != null && (active == mouseSource || fallback == mouseSource))
         {

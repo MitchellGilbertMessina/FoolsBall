@@ -40,7 +40,7 @@ public class AugmentManager : MonoBehaviour
     [Tooltip("Chance that a one-team augment targets both teams.")]
     [Range(0f, 1f)] public float bothTeamsChance = 0.4f;
 
-    [Header("Debug (editor and development builds only)")]
+    [Header("Test keys (also in a build)")]
     [Tooltip("Acts as if a random team scored. The score does not change.")]
     public Key debugGoalKey = Key.Enter;
     [Tooltip("Ends all augments.")]
@@ -127,7 +127,6 @@ public class AugmentManager : MonoBehaviour
     {
         EndFinished();
 
-        if (!Debug.isDebugBuild) return;
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 
