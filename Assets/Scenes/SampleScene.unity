@@ -785,7 +785,7 @@ MonoBehaviour:
   goalCornerRightPrefab: {fileID: 919132149155446097, guid: 108399f36766e4d11ac9261632a249b1, type: 3}
   goalFrameDepth: 0
   holeMaterial: {fileID: 2100000, guid: 49d85dd3f06394f0ab6896011276054b, type: 2}
-  holeDepth: 0.25
+  holeDepth: 0.22
   holeRimColor: {r: 0.10933607, g: 0.15340403, b: 0.8584906, a: 1}
 --- !u!4 &222894505
 Transform:
@@ -4095,7 +4095,7 @@ MonoBehaviour:
   goalCornerRightPrefab: {fileID: 919132149155446097, guid: 108399f36766e4d11ac9261632a249b1, type: 3}
   goalFrameDepth: 0
   holeMaterial: {fileID: 2100000, guid: 49d85dd3f06394f0ab6896011276054b, type: 2}
-  holeDepth: 0.25
+  holeDepth: 0.22
   holeRimColor: {r: 0.85882354, g: 0.13180466, b: 0.109803915, a: 1}
 --- !u!4 &1562478309
 Transform:
