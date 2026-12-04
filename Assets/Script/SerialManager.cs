@@ -89,7 +89,7 @@ public class SerialManager : MonoBehaviour
             string status = board.Status(now);
             if (reported.TryGetValue(board, out string before) ? before == status : !board.Seen) continue;
             reported[board] = status;
-            if (board.Healthy(now)) Debug.Log($"Rod {b.name}: {status}");
+            if (board.Connected(now)) Debug.Log($"Rod {b.name}: {status}");
             else Debug.LogWarning($"Rod {b.name}: {status}");
         }
     }
@@ -238,17 +238,16 @@ public class SerialManager : MonoBehaviour
         }
     }
 
-    // name,pos,hall,sensor,angle,button,millis. Null when the line is not valid.
+    // name,pos,hall,homed,angle,speed,spin,button,press_ms. Null when the line is not valid.
     RodBoard Read(string line, object session, out bool taken)
     {
         taken = false;
         string[] v = line.Trim().Split(',');
-        if (v.Length != 7 || !boards.TryGetValue(v[0], out RodBoard board)) return null;
-        if (!Int(v[1], out int pos) || !Int(v[2], out int hall) || !Int(v[3], out int sensor) ||
-            !Int(v[4], out int angle) || !Int(v[5], out int button) ||
-            !uint.TryParse(v[6], NumberStyles.None, CultureInfo.InvariantCulture, out uint millis)) return null;
+        if (v.Length != 9 || !boards.TryGetValue(v[0], out RodBoard board)) return null;
+        if (!Int(v[1], out int pos) || !Int(v[2], out int hall) || !Int(v[3], out int homed) ||
+            !Int(v[4], out int angle) || !Int(v[7], out int button)) return null;
 
-        taken = !board.Feed(session, Now, pos, hall == 1, sensor == 1, angle / 10f, button == 1, millis);
+        taken = !board.Feed(session, Now, pos, hall == 1, homed == 1, angle / 10f, button == 1);
         return board;
     }
 

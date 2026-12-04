@@ -25,6 +25,11 @@ public class BallAudio : MonoBehaviour
     public AudioClip[] clacks;
     [Tooltip("Soft hits: walls, goal frames and the floor.")]
     public AudioClip[] thuds;
+    [Tooltip("The ball pops (BallBehaviour: Pop Speed).")]
+    public AudioClip pop;
+    [Tooltip("Pitch of the pop, multiplied by Pitch. Higher than the goal's pop, so nobody takes it for a goal.")]
+    public float popPitch = 1.6f;
+    [Range(0f, 1f)] public float popVolume = 0.6f;
 
     [Header("This ball type")]
     [Tooltip("Below 1 sounds heavier, above 1 lighter.")]
@@ -188,6 +193,11 @@ public class BallAudio : MonoBehaviour
         if (logHits)
             Debug.Log($"{name} hit '{other.name}' at {speed:0.00} m/s: {(set == clacks ? "clack" : "thud")}, volume {gain:0.00}", this);
         Play(clip, gain, pitch * (1f + Random.Range(-pitchVariation, pitchVariation)), maxVoices);
+    }
+
+    public void PlayPop()
+    {
+        if (pop != null) Play(pop, popVolume, pitch * popPitch * (1f + Random.Range(-pitchVariation, pitchVariation)), maxVoices);
     }
 
     // ---------------- SHARED VOICES ----------------

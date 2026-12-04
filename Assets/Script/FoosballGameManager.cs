@@ -24,6 +24,8 @@ public sealed class ServeModifier
     public Color decoyTint = Color.white;
     [Tooltip("Mass (kg) of each decoy, whatever the ball type.")]
     public float decoyMass = 0.01f;
+    [Tooltip("A decoy pops when a figure hits it this fast (m/s). 0 = only the ball type's own Pop Speed counts.")]
+    public float decoyPopSpeed;
     [Tooltip("Used up by the next serve.")]
     public bool oneShot;
     /// <summary>Called by a one-shot serve with the decoys it fired.</summary>
@@ -228,6 +230,7 @@ public class FoosballGameManager : MonoBehaviour
                 if (d == null) continue;
                 d.canScore = false;
                 d.MakeLight(m.decoyMass, ballPrefab);
+                d.popSpeed = Mathf.Max(d.popSpeed, m.decoyPopSpeed); // a beach ball decoy stays harder to pop
                 d.Tint(m.decoyTint * d.decoyTint); // the augment's tint, then this ball type's own
                 if (m.decoyLifetime > 0f) d.FadeAfter(m.decoyLifetime);
                 decoys.Add(d);

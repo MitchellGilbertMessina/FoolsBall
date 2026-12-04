@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Makes one ball pulse between visible and invisible (Ghost Ball). It swaps
+/// Makes one ball pulse between visible and almost invisible (Ghost Ball). It swaps
 /// the ball's materials for transparent copies while it is on the ball, and
 /// puts the original materials back when it is removed, so the ball is opaque
 /// again (and catches the projected images again).
@@ -10,8 +10,10 @@ public class BallGhost : MonoBehaviour
 {
     [Tooltip("Seconds for one pulse (visible → invisible → visible).")]
     public float period = 2f;
-    [Tooltip("Part of each pulse (0..1) the ball is fully invisible.")]
+    [Tooltip("Part of each pulse (0..1) the ball is at its faintest.")]
     [Range(0f, 0.9f)] public float hiddenFraction = 0.3f;
+    [Tooltip("Opacity of the ball at its faintest (0 = invisible).")]
+    [Range(0f, 1f)] public float hiddenOpacity = 0.08f;
 
     Renderer[] renderers;
     Material[][] originals;
@@ -65,6 +67,7 @@ public class BallGhost : MonoBehaviour
         // Hidden while wave < hiddenFraction, fully visible while
         // wave > 1 - hiddenFraction, a smooth fade between.
         float alpha = Mathf.Clamp01((wave - hiddenFraction) / Mathf.Max(0.01f, 1f - 2f * hiddenFraction));
+        alpha = Mathf.Lerp(hiddenOpacity, 1f, alpha);
 
         for (int i = 0; i < renderers.Length; i++)
             for (int k = 0; k < copies[i].Length; k++)

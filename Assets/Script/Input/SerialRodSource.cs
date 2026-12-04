@@ -79,7 +79,7 @@ public class SerialRodSource : RodInputSource
         foreach (RodBoard board in SerialManager.Instance.Boards)
         {
             // In the editor, a board that was never plugged in is normal.
-            if (board.Healthy(SerialManager.Now) || (!board.Seen && Application.isEditor)) continue;
+            if (board.Connected(SerialManager.Now) || (!board.Seen && Application.isEditor)) continue;
 
             foreach (FoosballController rod in RodInputHub.Rods)
             {

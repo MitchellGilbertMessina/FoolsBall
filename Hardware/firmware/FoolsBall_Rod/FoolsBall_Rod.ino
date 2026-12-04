@@ -28,7 +28,7 @@
 
 #include <Wire.h>
 
-const char ROD_NAME[] = "R1";            // B1, B2, R1 or R2: change for each board
+const char ROD_NAME[] = "R2";            // B1, B2, R1 or R2: change for each board
 
 // ---------- pins and geometry ----------
 const uint8_t PIN_A = 2, PIN_B = 3, PIN_HALL = 4, PIN_BUTTON = 5;

@@ -6,13 +6,17 @@ using System;
 /// The serial threads feed it and the game reads it (all under one lock).
 /// It uses no Unity code, so it can be tested alone.
 ///
-/// Slide: the board counts millimetres from wherever it started. The Hall
-/// sensor reads 1 at both ends. Once the rod has moved away from a magnet, the
-/// side it moved to is the inside, so that magnet's end is known. Until then the
-/// limits move along with the rod. The distance between the ends is learned.
+/// Slide: the board counts millimetres from wherever it started, and its Hall
+/// sensor reads 1 at both ends. Near an end, the rod is set to that end at once.
+/// When the place is not known yet (after a start in the middle), the side the rod
+/// moves to after a magnet tells which end it was. The distance between the ends
+/// is learned.
 ///
-/// Angle: the figures hang down at the first reading, then turn with the rod. The
-/// sensor is absolute, so they do not jump when a board restarts.
+/// Angle: only the turning counts. The figures hang down at first, then turn with
+/// the rod.
+///
+/// A board that restarts counts from zero again. It also makes a new connection,
+/// so after every new connection the rod carries on from where it was.
 /// </summary>
 public sealed class RodBoard
 {
@@ -30,10 +34,8 @@ public sealed class RodBoard
     readonly object gate = new object();
     object owner;                   // the connection that feeds this board
     double lastLine = double.NegativeInfinity;
-    uint lastMillis;
-    bool sensorOk = true;
-    float rawAngle;
-    float? startAngle;              // the figures hang down at this angle
+    bool lastHomed;
+    float rawAngle, downAngle;      // the board's angle now, and when the figures hang down
     RodState state;
 
     float low, travel = DefaultTravel, fraction = 0.5f;  // the slide: 0 = low end, 1 = high end
@@ -50,17 +52,13 @@ public sealed class RodBoard
     /// <summary>The board has sent data since the game started.</summary>
     public bool Seen { get { lock (gate) return owner != null; } }
 
-    /// <summary>Connected, and its angle sensor answers.</summary>
-    public bool Healthy(double now) { lock (gate) return Live(now) && sensorOk; }
+    public bool Connected(double now) { lock (gate) return Live(now); }
 
     /// <summary>The connection in words, for the Console and the overlay.</summary>
     public string Status(double now)
     {
         lock (gate)
-            return owner == null ? "not found"
-                : !Live(now) ? "disconnected"
-                : !sensorOk ? "angle sensor does not answer"
-                : "connected";
+            return owner == null ? "not found" : Live(now) ? "connected" : "disconnected";
     }
 
     bool Live(double now) => now - lastLine < SilentAfter;
@@ -84,7 +82,7 @@ public sealed class RodBoard
         lock (gate)
         {
             if (!Live(now)) return;
-            startAngle = rawAngle;
+            downAngle = rawAngle;
             travel = DefaultTravel;
             fraction = 0.5f;
             state.angle = state.slide = 0f;
@@ -93,32 +91,27 @@ public sealed class RodBoard
     }
 
     /// <summary>One line from the board. False when another connection already feeds this rod.</summary>
-    public bool Feed(object from, double now, float pos, bool hall, bool sensor, float angle, bool button, uint millis)
+    public bool Feed(object from, double now, float pos, bool hall, bool homed, float angle, bool button)
     {
         lock (gate)
         {
             if (owner != from && Live(now)) return false;
-            owner = from;
 
-            // The board ran on if its clock moved as far as ours. If not, it
-            // restarted and counts from a new place: the rod carries on from
-            // where it was.
-            bool ranOn = Math.Abs(unchecked(millis - lastMillis) / 1000.0 - (now - lastLine)) < 1.5;
-            if (!ranOn || restartSlide) StartSlide(pos);
+            // A new connection, or the board moved its zero because it found both
+            // magnets (homed): the rod carries on from where it was.
+            bool connected = owner != from;
+            if (connected || homed != lastHomed || restartSlide) StartSlide(pos);
+            owner = from;
+            lastHomed = homed;
             lastLine = now;
-            lastMillis = millis;
 
             TrackSlide(pos, hall);
             fraction = Math.Max(0f, Math.Min(1f, (pos - low) / travel));
             state.slide = 2f * fraction - 1f;
 
-            sensorOk = sensor;
-            if (sensor)
-            {
-                rawAngle = angle;
-                if (startAngle == null) startAngle = angle;
-                state.angle = (float)Math.IEEERemainder(angle - startAngle.Value, 360.0);
-            }
+            if (connected) downAngle = angle - state.angle;
+            rawAngle = angle;
+            state.angle = (float)Math.IEEERemainder(angle - downAngle, 360.0);
             state.button = button;
             return true;
         }
@@ -135,6 +128,14 @@ public sealed class RodBoard
     {
         if (hall)
         {
+            float at = (pos - low) / travel;
+            if (at > 0.25f && at < 0.75f && lowEnd != null && highEnd != null) return; // no magnet there: a false signal
+
+            if (!leavingMagnet)
+            {
+                if (at <= 0.25f) low = pos;
+                else if (at >= 0.75f) low = pos - travel;
+            }
             magnet = pos;
             leavingMagnet = true;
         }

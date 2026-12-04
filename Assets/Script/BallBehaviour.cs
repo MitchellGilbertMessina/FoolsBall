@@ -25,6 +25,9 @@ public class BallBehaviour : MonoBehaviour
     [Tooltip("Multiplies the pitch landscape's pull and the stall nudge (FieldForces) on this ball. Above 1 for a ball that does not roll well (Misshapen), so it does not stay stuck.")]
     public float fieldForceScale = 1f;
 
+    [Tooltip("The ball pops when a figure hits it this fast (m/s). 0 = it never pops. Only the figure's own speed counts, so a ball that flies into a still figure does not pop. Decoys get theirs from the Decoy Multiball augment.")]
+    public float popSpeed = 0f;
+
     [Header("Leaving the table")]
     [Tooltip("Seconds a ball takes to fade after it goes into a goal, also when it bounces out again.")]
     public float goalFadeSeconds = 0.3f;
@@ -55,9 +58,44 @@ public class BallBehaviour : MonoBehaviour
 
     void OnCollisionEnter(Collision collision)
     {
+        if (TryPop(collision)) return;
         if (hitSpeedScale == 1f || !InPlay || Body == null) return;
         if (collision.collider.GetComponentInParent<FoosballController>() != null)
             Body.linearVelocity *= hitSpeedScale;
+    }
+
+    // A ball that already touches the figure when the kick starts gets no new Enter.
+    void OnCollisionStay(Collision collision) => TryPop(collision);
+
+    bool TryPop(Collision collision)
+    {
+        if (popSpeed <= 0f || !InPlay || Body == null || collision.contactCount == 0) return false;
+        if (collision.rigidbody == null || !collision.rigidbody.TryGetComponent(out FoosballController _)) return false;
+
+        ContactPoint contact = collision.GetContact(0);
+        float speed = Vector3.Dot(collision.rigidbody.GetPointVelocity(contact.point), contact.normal); // toward the ball
+        if (speed < popSpeed) return false;
+
+        InPlay = false;
+        Body.detectCollisions = false;
+        Body.useGravity = false;
+        Body.linearVelocity = Body.angularVelocity = Vector3.zero;
+        if (TryGetComponent(out BallAudio sound)) sound.PlayPop();
+        StartCoroutine(Burst());
+        return true;
+    }
+
+    // Swells and fades at the same time, very quickly.
+    IEnumerator Burst()
+    {
+        const float Seconds = 0.12f, Swell = 1.6f;
+        StartCoroutine(FadeUtil.Fade(gameObject, Seconds));
+        Vector3 size = transform.localScale;
+        for (float t = 0f; t < Seconds; t += Time.deltaTime)
+        {
+            transform.localScale = size * Mathf.Lerp(1f, Swell, t / Seconds);
+            yield return null;
+        }
     }
 
     /// <summary>

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Ghost Ball: every real ball in play (also balls served during the effect)
-/// pulses between visible and invisible. Decoys stay solid unless
+/// pulses between visible and almost invisible. Decoys stay solid unless
 /// includeDecoys is on. Lasts `duration` seconds, then ends by itself; the
 /// balls get their normal materials back.
 /// It acts on the whole table (scope Table).
@@ -13,10 +13,12 @@ public class GhostBallAugment : AugmentDefinition
 {
     [Tooltip("Seconds the effect lasts (0 = until the cap or a reset ends it).")]
     public float duration = 30f;
-    [Tooltip("Seconds for one pulse (visible → invisible → visible).")]
+    [Tooltip("Seconds for one pulse (visible → faint → visible).")]
     public float period = 2f;
-    [Tooltip("Part of each pulse (0..1) a ball is fully invisible.")]
+    [Tooltip("Part of each pulse (0..1) a ball is at its faintest.")]
     [Range(0f, 0.9f)] public float hiddenFraction = 0.3f;
+    [Tooltip("Opacity of a ball at its faintest (0 = invisible).")]
+    [Range(0f, 1f)] public float hiddenOpacity = 0.08f;
     [Tooltip("Decoys pulse too.")]
     public bool includeDecoys;
 
@@ -52,6 +54,7 @@ public class GhostBallAugment : AugmentDefinition
                     BallGhost g = ball.gameObject.AddComponent<BallGhost>();
                     g.period = def.period;
                     g.hiddenFraction = def.hiddenFraction;
+                    g.hiddenOpacity = def.hiddenOpacity;
                 }
                 yield return null;
             }

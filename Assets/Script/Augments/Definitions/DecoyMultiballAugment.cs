@@ -23,6 +23,8 @@ public class DecoyMultiballAugment : AugmentDefinition
     public Color decoyTint = new Color(0.6f, 0.6f, 0.6f, 1f);
     [Tooltip("Mass (kg) of each decoy, whatever the ball type. The regular ball is 0.03. Lower: other balls knock decoys away more easily.")]
     [Min(0.001f)] public float decoyMass = 0.01f;
+    [Tooltip("A decoy pops when a figure hits it this fast (m/s). 0 = never. A ball type that is harder to pop (Big Ball) stays harder.")]
+    [Min(0f)] public float decoyPopSpeed = 0.8f;
 
     public DecoyMultiballAugment() { scope = AugmentScope.Table; }
 
@@ -37,6 +39,7 @@ public class DecoyMultiballAugment : AugmentDefinition
             decoyLifetime = decoyLifetime,
             decoyTint = decoyTint,
             decoyMass = decoyMass,
+            decoyPopSpeed = decoyPopSpeed,
             oneShot = true,
             Served = fired => run.fired = fired,
         };

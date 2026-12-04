@@ -38,7 +38,13 @@ public class FoosballController : MonoBehaviour
     Rigidbody body;
     float baseY, baseZ;           // the rod's resting local position (it only slides on X)
     float slide, slideVel;        // smoothed local X
-    float angle, angleVel;        // smoothed spin, degrees
+    float angle, angleVel;        // smoothed spin, degrees; keeps counting past 360
+
+    // The last two inputs. Physics runs at another rate than the frames, so each
+    // physics step takes its target from between them. Without this, a steady
+    // turn speeds up and slows down on screen.
+    float fromSlide, toSlide, fromAngle, toAngle;
+    double fromTime, toTime;
 
     // A jump to a new rest position (Midfield Switch).
     bool jumping;
@@ -113,17 +119,34 @@ public class FoosballController : MonoBehaviour
     void Update()
     {
         Current = RodInputHub.GetRod(rodId);
+
+        fromTime = toTime;
+        fromSlide = toSlide;
+        fromAngle = toAngle;
+        toTime = Time.timeAsDouble;
+        toSlide = Current.slide;
+        toAngle += Mathf.DeltaAngle(toAngle, Current.angle * rotationDirection);
+
+        // Take off whole turns now and then, so the numbers stay small and exact.
+        if (Mathf.Abs(toAngle) > 3600f)
+        {
+            float turns = 360f * Mathf.Round(toAngle / 360f);
+            toAngle -= turns;
+            fromAngle -= turns;
+            angle -= turns;
+        }
     }
 
     void FixedUpdate()
     {
         StepJump();
 
-        RodState s = Current;
         float dt = Time.fixedDeltaTime;
 
-        float targetSlide = s.slide * slideRange;
-        float targetAngle = s.angle * rotationDirection;
+        double frame = toTime - fromTime;
+        float t = frame > 0 ? Mathf.Clamp01((float)((Time.fixedTimeAsDouble - toTime) / frame)) : 1f;
+        float targetSlide = Mathf.Lerp(fromSlide, toSlide, t) * slideRange;
+        float targetAngle = Mathf.Lerp(fromAngle, toAngle, t);
 
         slide = slideSmoothTime > 0f
             ? Mathf.SmoothDamp(slide, targetSlide, ref slideVel, slideSmoothTime, Mathf.Infinity, dt)
@@ -139,7 +162,7 @@ public class FoosballController : MonoBehaviour
         }
 
         angle = spinSmoothTime > 0f
-            ? Mathf.SmoothDampAngle(angle, targetAngle, ref angleVel, spinSmoothTime, Mathf.Infinity, dt)
+            ? Mathf.SmoothDamp(angle, targetAngle, ref angleVel, spinSmoothTime, Mathf.Infinity, dt)
             : targetAngle;
 
         Vector3 localPos = new Vector3(slide, baseY + lift, baseZ);

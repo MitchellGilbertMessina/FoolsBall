@@ -1780,7 +1780,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 42d16c5e62586437eb28ae8f8efc596f, type: 2}
   - {fileID: 11400000, guid: 6f66b908a99824084a8a0957757f248a, type: 2}
   - {fileID: 11400000, guid: 52d6d0fcee7d742b597d187c04807297, type: 2}
-  - {fileID: 11400000, guid: 3a9d99964ce7d4623a2b181d914632e3, type: 2}
   - {fileID: 11400000, guid: 1afafbf9bae04e33b0f9c788230f5d33, type: 2}
   maxActive: 3
   bothTeamsChance: 0.4
@@ -2206,7 +2205,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.212, z: -0.001}
-  m_LocalScale: {x: 1.1519, y: 0.04, z: 1.3504}
+  m_LocalScale: {x: 1.1519, y: 0.04, z: 1.4678848}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
