@@ -64,7 +64,7 @@ public class EndWall : MonoBehaviour
     [Tooltip("Optional. Pivot at its base. Placed at each edge of each goal. Leave it empty when you use a goal frame (the frame ends have posts).")]
     public GameObject postPrefab;
 
-    [Header("Goal frame (optional, visual only)")]
+    [Header("Goal frame (optional; its front posts get colliders)")]
     [Tooltip("The tile of crossbar and net (Goal_Middle). It is repeated across each opening and stretched a little, so it fills the opening exactly.")]
     public GameObject goalMiddlePrefab;
     [Tooltip("One end of the goal, with its post (Goal_CornerL). The wall finds from the model which side it belongs to.")]
@@ -397,6 +397,7 @@ public class EndWall : MonoBehaviour
         public GameObject prefab;
         public Quaternion turn;
         public float minX, maxX;
+        public float frontZ, height; // the face toward the field, and the top
         public bool Valid => prefab != null;
         public float Width => maxX - minX;
         public float Center => (minX + maxX) / 2f;
@@ -461,6 +462,8 @@ public class EndWall : MonoBehaviour
         piece.turn = turn ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
         piece.minX = turn ? -b.max.x : b.min.x;
         piece.maxX = turn ? -b.min.x : b.max.x;
+        piece.frontZ = turn ? -b.max.z : b.min.z;
+        piece.height = b.max.y;
         return true;
     }
 
@@ -469,8 +472,8 @@ public class EndWall : MonoBehaviour
     // stretches a little so the tiles fill the opening exactly.
     void PlaceFrame(int index, Opening o, ref int middle)
     {
-        if (frameLeft.Valid) PlacePiece(TakeFrame(frameLefts, index, frameLeft, "Goal End L"), frameLeft, o.left, 1f);
-        if (frameRight.Valid) PlacePiece(TakeFrame(frameRights, index, frameRight, "Goal End R"), frameRight, o.right, 1f);
+        if (frameLeft.Valid) PlacePiece(TakeFrame(frameLefts, index, frameLeft, "Goal End L", true), frameLeft, o.left, 1f);
+        if (frameRight.Valid) PlacePiece(TakeFrame(frameRights, index, frameRight, "Goal End R", true), frameRight, o.right, 1f);
 
         if (!frameMiddle.Valid || o.Width <= MinBuiltWidth) return;
         float tile = frameMiddle.Width;
@@ -483,14 +486,26 @@ public class EndWall : MonoBehaviour
         }
     }
 
-    // The holder at `index` in the pool, made when needed, and shown.
-    Transform TakeFrame(List<Transform> pool, int index, FramePiece piece, string label)
+    // The holder at `index` in the pool, made when needed, and shown. An end
+    // piece gets a collider on its post, so the ball bounces off the post it
+    // sees: the post is as thick as the end piece is wide, at its front.
+    Transform TakeFrame(List<Transform> pool, int index, FramePiece piece, string label, bool post = false)
     {
         while (pool.Count <= index)
         {
             Transform holder = new GameObject(label).transform;
             holder.SetParent(transform, false);
             Instantiate(piece.prefab, holder, false);
+            if (post)
+            {
+                float radius = piece.Width / 2f;
+                var c = holder.gameObject.AddComponent<CapsuleCollider>();
+                c.direction = 1; // up
+                c.radius = radius;
+                c.height = piece.height;
+                c.center = Quaternion.Inverse(piece.turn) * new Vector3(piece.Center, piece.height / 2f, piece.frontZ + radius);
+                if (segmentPrefab != null && segmentPrefab.TryGetComponent(out Collider wall)) c.sharedMaterial = wall.sharedMaterial;
+            }
             pool.Add(holder);
         }
 

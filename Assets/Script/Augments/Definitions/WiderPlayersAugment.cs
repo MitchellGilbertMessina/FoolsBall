@@ -10,9 +10,9 @@ using UnityEngine;
 public class WiderPlayersAugment : RodFiguresAugment
 {
     [Tooltip("Multiplies each figure's width along the rod.")]
-    public float scale = 1.5f;
+    [Min(0.5f)] public float scale = 1.5f;
     [Tooltip("Multiplies each figure's thickness (toward the goals).")]
-    public float thickness = 1.5f;
+    [Min(0.5f)] public float thickness = 1.5f;
 
     public override bool CanStart(AugmentContext ctx, TeamMask targets) =>
         FiguresOn(ctx, targets).Count > 0;

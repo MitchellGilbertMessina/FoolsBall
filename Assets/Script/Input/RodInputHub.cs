@@ -29,7 +29,7 @@ public class RodInputHub : MonoBehaviour
     public bool mouseFillsUnmappedRods = true;
 
     [Header("HUD")]
-    [Tooltip("On-screen input info. H toggles it in play. Release builds start with it hidden.")]
+    [Tooltip("On-screen input info. H shows and hides it, with the SettingsPanel. Release builds start with it hidden.")]
     public bool showHud = true;
 
     // ---------------- ROD REGISTRY ----------------
@@ -112,7 +112,6 @@ public class RodInputHub : MonoBehaviour
         if (kb != null)
         {
             if (kb.f1Key.wasPressedThisFrame) mode = (Mode)(((int)mode + 1) % 3);
-            if (kb.hKey.wasPressedThisFrame) showHud = !showHud;
         }
 
         RodInputSource next = ResolveSource();
@@ -271,7 +270,7 @@ public class RodInputHub : MonoBehaviour
                 sb.Append($"<color={col}>{rod.name}  ({rod.team} {rod.row}, id {rod.rodId})</color>");
                 if (isSel) sb.Append("</b>");
             }
-            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Q / P: red / blue button · Enter: test augment · Backspace: end augments\nTab: free cursor · F1: input mode · H: hide</color>");
+            sb.Append("\n\n<color=#aaaaaa>mouse up/down: slide · scroll: spin (up = kick)\nclick or Left/Right: change rod\nSpace: ball · Q / P: red / blue button · Enter: test augment · Backspace: end augments\nTab: free cursor · F1: input mode · H: settings</color>");
             if (!mouseSource.CursorCaptured)
                 sb.Append("\n<color=#ffd166>Click the game view to grab the rod</color>");
         }

@@ -157,14 +157,15 @@ public class AugmentManager : MonoBehaviour
     // ---------------- GOAL ----------------
 
     /// <summary>Starts one augment, as after a goal by scoringTeam.</summary>
+    /// <param name="only">Optional: start this augment, whatever its weight.</param>
     /// <returns>True when an augment started or was applied again (and was announced).</returns>
-    public bool OnGoal(FoosTeam scoringTeam)
+    public bool OnGoal(FoosTeam scoringTeam, AugmentDefinition only = null)
     {
         int announcedBefore = announcements;
         // This goal may have just finished an augment (its decoys faded).
         EndFinished();
 
-        if (!Pick(scoringTeam, out AugmentDefinition def, out TeamMask targets))
+        if (!Pick(scoringTeam, only, out AugmentDefinition def, out TeamMask targets))
         {
             Debug.Log("Augment: none can start.");
             return false;
@@ -211,10 +212,11 @@ public class AugmentManager : MonoBehaviour
     /// Picks the augment and its target. Random for now. A score-based version
     /// replaces this method later; it gets the scoring team for that.
     /// </summary>
-    bool Pick(FoosTeam scoringTeam, out AugmentDefinition def, out TeamMask targets)
+    bool Pick(FoosTeam scoringTeam, AugmentDefinition only, out AugmentDefinition def, out TeamMask targets)
     {
         var candidates = new List<AugmentDefinition>();
-        foreach (AugmentDefinition d in pool) if (d != null && d.weight > 0f) candidates.Add(d);
+        if (only != null) candidates.Add(only);
+        else foreach (AugmentDefinition d in pool) if (d != null && d.weight > 0f) candidates.Add(d);
 
         // Random order, by weight: try each candidate once.
         while (candidates.Count > 0)
@@ -370,6 +372,14 @@ public class AugmentManager : MonoBehaviour
     {
         if (!Application.isPlaying) return;
         OnGoal(Random.value < 0.5f ? FoosTeam.Red : FoosTeam.Blue);
+    }
+
+    /// <summary>Starts this augment now, with its current settings. One that is in play ends first.</summary>
+    public void Try(AugmentDefinition def)
+    {
+        for (int i = active.Count - 1; i >= 0; i--)
+            if (SameAugment(active[i], def)) EndAt(i, "tried again");
+        OnGoal(Random.value < 0.5f ? FoosTeam.Red : FoosTeam.Blue, def);
     }
 
     // ---------------- END ----------------

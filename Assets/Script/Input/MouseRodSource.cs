@@ -90,7 +90,12 @@ public class MouseRodSource : RodInputSource
 
         // ---- cursor capture (first click only grabs; it doesn't switch rods) ----
         bool captured = true;
-        if (captureCursor && mouse != null)
+        if (SettingsPanel.IsOpen)
+        {
+            captured = false;
+            ReleaseCursor();
+        }
+        else if (captureCursor && mouse != null)
         {
             if (kb != null && kb.tabKey.wasPressedThisFrame)
             {

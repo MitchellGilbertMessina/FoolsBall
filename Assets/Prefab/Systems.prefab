@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 7938340250878647843}
   - component: {fileID: 5109043216361963696}
   - component: {fileID: 6120047733518842907}
+  - component: {fileID: 5840213377160924118}
+  - component: {fileID: 7215546019341872203}
   m_Layer: 0
   m_Name: Systems
   m_TagString: Untagged
@@ -137,3 +139,30 @@ MonoBehaviour:
   adapted: 1
   goalkeepers: 2
   midfielders: 3
+--- !u!114 &5840213377160924118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4824900396435248114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9847de16620e4ca6a1f47705eb563266, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SettingsPanel
+  panelSettings: {fileID: 11400000, guid: 4dce8d0b6f7a94e159204b8b87b26a1e, type: 2}
+--- !u!114 &7215546019341872203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4824900396435248114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca35f07db72d44aea3237cb5c348e3d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TableGlass
+  walls: {fileID: 0}
+  lid: {fileID: 0}
