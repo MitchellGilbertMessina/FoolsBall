@@ -152,6 +152,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SettingsPanel
   panelSettings: {fileID: 11400000, guid: 4dce8d0b6f7a94e159204b8b87b26a1e, type: 2}
+  footShapes: {fileID: 11400000, guid: 6a318260733a48a0af89f6446f141525, type: 2}
 --- !u!114 &7215546019341872203
 MonoBehaviour:
   m_ObjectHideFlags: 0

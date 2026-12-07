@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc404368758f4cbd8a0cc4f891c8a65a, type: 3}
+  m_Name: FootShapes
+  m_EditorClassIdentifier: Assembly-CSharp::FootShapes
+  shape: 2
+  rounded: {fileID: 4300000, guid: f8e9497a075e4ab1adc0e2b53ed03457, type: 2}
+  curved: {fileID: 4300000, guid: 97ece409411b4e3f99af89d5f59aab46, type: 2}
+  pointed: {fileID: 4300000, guid: c1d0dea6a575441a6a04575ecb37edd1, type: 2}

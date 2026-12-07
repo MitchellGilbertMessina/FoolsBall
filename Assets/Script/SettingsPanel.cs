@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// The settings on the right of the screen (H): the direction of each rod, and
-/// every number and on/off setting of the augments. The list is made from the
+/// The settings on the right of the screen (H): the direction of each rod, the
+/// shape of the figures' feet, and every number and on/off setting of the augments. The list is made from the
 /// assets, so a new augment or a new setting appears by itself.
 ///
 /// In the editor a change goes into the asset, and stays. A build keeps its
@@ -22,11 +22,13 @@ public class SettingsPanel : MonoBehaviour
     public static bool IsOpen { get; private set; }
 
     public PanelSettings panelSettings;
+    [Tooltip("The feet shape choice shown in the panel.")]
+    public FootShapes footShapes;
 
     class Setting
     {
         public string key, label;
-        public Type type;               // float, int or bool (0 or 1)
+        public Type type;               // float, int, bool (0 or 1) or an enum (its index)
         public float low, high, original;
         public Func<float> get;
         public Action<float> set;
@@ -36,6 +38,7 @@ public class SettingsPanel : MonoBehaviour
     AugmentManager augments;
     readonly List<(AugmentDefinition augment, List<Setting> settings)> augmentSettings = new List<(AugmentDefinition, List<Setting>)>();
     readonly List<Setting> rodSettings = new List<Setting>();
+    readonly List<Setting> footSettings = new List<Setting>();
     UIDocument document;
 
     // ---------------- SETTINGS ----------------
@@ -55,6 +58,10 @@ public class SettingsPanel : MonoBehaviour
                     () => b.invertRotation ? 1f : 0f, v => b.invertRotation = v > 0.5f);
             }
         }
+
+        if (footShapes != null)
+            Add(footSettings, footShapes, "shape", "Shape", typeof(FootShapes.Shape), null,
+                () => (float)footShapes.shape, v => { footShapes.shape = (FootShapes.Shape)Mathf.RoundToInt(v); FootShape.ApplyAll(); });
 
         augments = FindAnyObjectByType<AugmentManager>();
         if (augments == null) return;
@@ -156,6 +163,7 @@ public class SettingsPanel : MonoBehaviour
         var rods = AddSection(panel, "Rods", rodSettings, "Recalibrate (put every rod in the middle first)",
             () => { if (SerialManager.Instance != null) SerialManager.Instance.Recalibrate(); });
         rods.value = true;
+        if (footSettings.Count > 0) AddSection(panel, "Feet", footSettings, null, null);
 
         foreach ((AugmentDefinition augment, List<Setting> settings) in augmentSettings)
             AddSection(panel, augment.Name, settings, "Try now", () => augments.Try(augment));
@@ -177,7 +185,7 @@ public class SettingsPanel : MonoBehaviour
         section.Clear();
         foreach (Setting s in settings) section.Add(Control(s));
 
-        section.Add(new Button(onAction) { text = action });
+        if (onAction != null) section.Add(new Button(onAction) { text = action });
         section.Add(new Button(() =>
         {
             foreach (Setting s in settings) Change(s, s.original);
@@ -195,6 +203,12 @@ public class SettingsPanel : MonoBehaviour
             var toggle = new Toggle(s.label) { value = s.get() > 0.5f };
             toggle.RegisterValueChangedCallback(e => Change(s, e.newValue ? 1f : 0f));
             return Styled(toggle);
+        }
+        if (s.type.IsEnum)
+        {
+            var choice = new RadioButtonGroup(s.label, new List<string>(Enum.GetNames(s.type))) { value = Mathf.RoundToInt(s.get()) };
+            choice.RegisterValueChangedCallback(e => Change(s, e.newValue));
+            return Styled(choice);
         }
         if (s.type == typeof(int))
         {
@@ -218,7 +232,7 @@ public class SettingsPanel : MonoBehaviour
 
     static VisualElement Styled<T>(BaseField<T> field)
     {
-        field.labelElement.style.color = Color.white;
+        field.Query<Label>().ForEach(l => l.style.color = Color.white); // also the choices of a RadioButtonGroup
         field.labelElement.style.width = 210;
         field.style.fontSize = 15;
         return field;
